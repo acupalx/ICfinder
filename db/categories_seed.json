@@ -1,0 +1,2131 @@
+[
+  {
+    "c": 19,
+    "t": "Акумулятори",
+    "u": "akumuliatory"
+  },
+  {
+    "c": 703,
+    "t": "LiFePo4 акумулятори",
+    "u": "lifepo4-akumuliatory",
+    "g": 483,
+    "parent_c": 19
+  },
+  {
+    "c": 701,
+    "t": "LiIon акумулятори",
+    "u": "liion-akumuliatory",
+    "g": 481,
+    "parent_c": 19
+  },
+  {
+    "c": 702,
+    "t": "LiPolymer акумулятори",
+    "u": "lipolymer-akumuliatory",
+    "g": 482,
+    "parent_c": 19
+  },
+  {
+    "c": 704,
+    "t": "NiMH, NiCd, NiZn акумулятори",
+    "u": "nimh-nicd-nizn-akumuliatory",
+    "g": 484,
+    "parent_c": 19
+  },
+  {
+    "c": 708,
+    "t": "Power Bank",
+    "u": "power-bank",
+    "g": 487,
+    "parent_c": 19
+  },
+  {
+    "c": 706,
+    "t": "Інші акумулятори",
+    "u": "inshi-akumuliatory",
+    "g": 86,
+    "parent_c": 19
+  },
+  {
+    "c": 705,
+    "t": "Свинцево-кислотні акумулятори",
+    "u": "svyntsevo-kyslotni-akumuliatory",
+    "g": 485,
+    "parent_c": 19
+  },
+  {
+    "c": 587,
+    "t": "Тримачі та відсіки для батарейок",
+    "u": "trymachi-ta-vidsiky-dlia-batareiok",
+    "g": 303,
+    "parent_c": 19
+  },
+  {
+    "c": 573,
+    "t": "Паяльне обладнання, витратні матеріали для пайки",
+    "u": "paialne-obladnannia-vytratni-materialy-dlia-paiky"
+  },
+  {
+    "c": 529,
+    "t": "Запчастини для паяльного обладнання",
+    "u": "zapchastyny-dlia-paialnoho-obladnannia",
+    "g": 379,
+    "parent_c": 573
+  },
+  {
+    "c": 530,
+    "t": "Насадки, жала",
+    "u": "nasadky-zhala",
+    "g": 377,
+    "parent_c": 573
+  },
+  {
+    "c": 27,
+    "t": "Паяльники",
+    "u": "paialnyky",
+    "g": 448,
+    "parent_c": 573
+  },
+  {
+    "c": 528,
+    "t": "Паяльні станції, термофени",
+    "u": "paialni-stantsii-termofeny",
+    "g": 223,
+    "parent_c": 573
+  },
+  {
+    "c": 556,
+    "t": "Припої, паяльні пасти",
+    "u": "prypoi-paialni-pasty",
+    "g": 302,
+    "parent_c": 573
+  },
+  {
+    "c": 531,
+    "t": "Різне для пайки (платформи, тримачі та ін.)",
+    "u": "rizne-dlia-paiky-platformy-trymachi-ta-in",
+    "g": 378,
+    "parent_c": 573
+  },
+  {
+    "c": 507,
+    "t": "Склотекстоліти, фоторезист",
+    "u": "sklotekstolity-fotorezyst",
+    "g": 354,
+    "parent_c": 573
+  },
+  {
+    "c": 34,
+    "t": "Ультразвукові ванни",
+    "u": "ultrazvukovi-vanny",
+    "g": 449,
+    "parent_c": 573
+  },
+  {
+    "c": 698,
+    "t": "Флюси для пайки",
+    "u": "fliusy-dlia-paiky",
+    "g": 478,
+    "parent_c": 573
+  },
+  {
+    "c": 500,
+    "t": "Батарейки",
+    "u": "batareiky",
+    "g": 356
+  },
+  {
+    "c": 587,
+    "t": "Тримачі та відсіки для батарейок",
+    "u": "trymachi-ta-vidsiky-dlia-batareiok",
+    "g": 303,
+    "parent_c": 500
+  },
+  {
+    "c": 728,
+    "t": "Системи зберігання та меблі",
+    "u": "systemy-zberihannia-ta-mebli"
+  },
+  {
+    "c": 650,
+    "t": "Захисні пластикові кейси",
+    "u": "zakhysni-plastykovi-keisy",
+    "g": 430,
+    "parent_c": 728
+  },
+  {
+    "c": 397,
+    "t": "Касетниці та системи зберігання",
+    "u": "kasetnytsi-ta-systemy-zberihannia",
+    "g": 307,
+    "parent_c": 728
+  },
+  {
+    "c": 398,
+    "t": "Промислові меблі Treston",
+    "u": "promyslovi-mebli-treston",
+    "g": 305,
+    "parent_c": 728
+  },
+  {
+    "c": 711,
+    "t": "Сонячна енергетика",
+    "u": "soniachna-enerhetyka"
+  },
+  {
+    "c": 713,
+    "t": "Інвертори для сонячних панелей",
+    "u": "invertory-dlia-soniachnykh-panelei",
+    "g": 492,
+    "parent_c": 711
+  },
+  {
+    "c": 714,
+    "t": "Контролери сонячних панелей",
+    "u": "kontrolery-soniachnykh-panelei",
+    "g": 490,
+    "parent_c": 711
+  },
+  {
+    "c": 712,
+    "t": "Портативні електростанції",
+    "u": "portatyvni-elektrostantsii",
+    "g": 491,
+    "parent_c": 711
+  },
+  {
+    "c": 512,
+    "t": "Сонячні елементи",
+    "u": "soniachni-elementy",
+    "g": 353,
+    "parent_c": 711
+  },
+  {
+    "c": 589,
+    "t": "Інвертори (DC / AC перетворювачі)",
+    "u": "invertory-dc-ac-peretvoriuvachi",
+    "g": 364,
+    "parent_c": 711
+  },
+  {
+    "c": 540,
+    "t": "Активні компоненти",
+    "u": "aktyvni-komponenty"
+  },
+  {
+    "c": 26,
+    "t": "Мікросхеми",
+    "u": "mikroskhemy",
+    "parent_c": 540
+  },
+  {
+    "c": 91,
+    "t": "Аналогові",
+    "u": "analohovi",
+    "g": 215,
+    "parent_c": 26
+  },
+  {
+    "c": 92,
+    "t": "Аналогові радіодіапазону",
+    "u": "analohovi-radiodiapazonu",
+    "g": 211,
+    "parent_c": 26
+  },
+  {
+    "c": 462,
+    "t": "Джерел живлення",
+    "u": "dzherel-zhyvlennia",
+    "g": 325,
+    "parent_c": 26
+  },
+  {
+    "c": 519,
+    "t": "Драйвери двигунів",
+    "u": "draivery-dvyhuniv",
+    "g": 374,
+    "parent_c": 26
+  },
+  {
+    "c": 485,
+    "t": "Драйвери світлодіодів",
+    "u": "draivery-svitlodiodiv",
+    "g": 322,
+    "parent_c": 26
+  },
+  {
+    "c": 449,
+    "t": "Драйвери транзисторів",
+    "u": "draivery-tranzystoriv",
+    "g": 317,
+    "parent_c": 26
+  },
+  {
+    "c": 461,
+    "t": "Інтерфейсні",
+    "u": "interfeisni",
+    "g": 319,
+    "parent_c": 26
+  },
+  {
+    "c": 423,
+    "t": "Інші мікросхеми",
+    "u": "inshi-mikroskhemy",
+    "g": 29,
+    "parent_c": 26
+  },
+  {
+    "c": 255,
+    "t": "Ключі інтелектуальні, мультиплексори аналогові",
+    "u": "kliuchi-intelektualni-multypleksory-analohovi",
+    "g": 242,
+    "parent_c": 26
+  },
+  {
+    "c": 161,
+    "t": "Компaратори",
+    "u": "komparatory",
+    "g": 228,
+    "parent_c": 26
+  },
+  {
+    "c": 465,
+    "t": "Лічильників електроенергії",
+    "u": "lichylnykiv-elektroenerhii",
+    "g": 321,
+    "parent_c": 26
+  },
+  {
+    "c": 90,
+    "t": "Логіка",
+    "u": "lohika",
+    "g": 216,
+    "parent_c": 26
+  },
+  {
+    "c": 87,
+    "t": "Мікроконтролери",
+    "u": "mikrokontrolery",
+    "g": 217,
+    "parent_c": 26
+  },
+  {
+    "c": 88,
+    "t": "Обвіска для мікроконтролерів",
+    "u": "obviska-dlia-mikrokontroleriv",
+    "g": 218,
+    "parent_c": 26
+  },
+  {
+    "c": 463,
+    "t": "Операційні підсилювачі",
+    "u": "operatsiini-pidsyliuvachi",
+    "g": 326,
+    "parent_c": 26
+  },
+  {
+    "c": 474,
+    "t": "Оптрони (оптопари)",
+    "u": "optrony-optopary",
+    "g": 331,
+    "parent_c": 26
+  },
+  {
+    "c": 89,
+    "t": "Пам'ять",
+    "u": "pamiat",
+    "g": 220,
+    "parent_c": 26
+  },
+  {
+    "c": 469,
+    "t": "Підсилювачі низької частоти",
+    "u": "pidsyliuvachi-nyzkoi-chastoty",
+    "g": 330,
+    "parent_c": 26
+  },
+  {
+    "c": 489,
+    "t": "Стабілізатори напруги імпульсні",
+    "u": "stabilizatory-napruhy-impulsni",
+    "g": 320,
+    "parent_c": 26
+  },
+  {
+    "c": 97,
+    "t": "Стабілізатори напруги лінійні",
+    "u": "stabilizatory-napruhy-liniini",
+    "g": 214,
+    "parent_c": 26
+  },
+  {
+    "c": 520,
+    "t": "Супервізори напруги, контролери заряду",
+    "u": "supervizory-napruhy-kontrolery-zariadu",
+    "g": 375,
+    "parent_c": 26
+  },
+  {
+    "c": 466,
+    "t": "Таймери",
+    "u": "taimery",
+    "g": 328,
+    "parent_c": 26
+  },
+  {
+    "c": 467,
+    "t": "Телебачення",
+    "u": "telebachennia",
+    "g": 315,
+    "parent_c": 26
+  },
+  {
+    "c": 437,
+    "t": "Телефонія",
+    "u": "telefoniia",
+    "g": 212,
+    "parent_c": 26
+  },
+  {
+    "c": 468,
+    "t": "Транзисторні збірки",
+    "u": "tranzystorni-zbirky",
+    "g": 329,
+    "parent_c": 26
+  },
+  {
+    "c": 521,
+    "t": "ЦАП, АЦП, цифрові перетворювачі",
+    "u": "tsap-atsp-tsyfrovi-peretvoriuvachi",
+    "g": 373,
+    "parent_c": 26
+  },
+  {
+    "c": 541,
+    "t": "Діоди, діодні мости, стабілітрони",
+    "u": "diody-diodni-mosty-stabilitrony",
+    "parent_c": 540
+  },
+  {
+    "c": 293,
+    "t": "Діоди випрямні й імпульсні",
+    "u": "diody-vypriamni-y-impulsni",
+    "g": 213,
+    "parent_c": 541
+  },
+  {
+    "c": 482,
+    "t": "Діоди обмежувальні (cупрессори)",
+    "u": "diody-obmezhuvalni-cupressory",
+    "g": 256,
+    "parent_c": 541
+  },
+  {
+    "c": 450,
+    "t": "Діоди супершвидкі",
+    "u": "diody-supershvydki",
+    "g": 316,
+    "parent_c": 541
+  },
+  {
+    "c": 451,
+    "t": "Діоди Шотткі",
+    "u": "diody-shottki",
+    "g": 323,
+    "parent_c": 541
+  },
+  {
+    "c": 516,
+    "t": "Діодні мости та збірки",
+    "u": "diodni-mosty-ta-zbirky",
+    "g": 372,
+    "parent_c": 541
+  },
+  {
+    "c": 424,
+    "t": "Стабілітрони",
+    "u": "stabilitrony",
+    "g": 224,
+    "parent_c": 541
+  },
+  {
+    "c": 32,
+    "t": "Транзистори",
+    "u": "tranzystory",
+    "parent_c": 540
+  },
+  {
+    "c": 486,
+    "t": "IGBT",
+    "u": "igbt",
+    "g": 337,
+    "parent_c": 32
+  },
+  {
+    "c": 157,
+    "t": "Біполярні NPN",
+    "u": "bipoliarni-npn",
+    "g": 222,
+    "parent_c": 32
+  },
+  {
+    "c": 158,
+    "t": "Біполярні PNP",
+    "u": "bipoliarni-pnp",
+    "g": 229,
+    "parent_c": 32
+  },
+  {
+    "c": 488,
+    "t": "ВЧ",
+    "u": "vch",
+    "g": 336,
+    "parent_c": 32
+  },
+  {
+    "c": 159,
+    "t": "Польові N-канальні",
+    "u": "polovi-n-kanalni",
+    "g": 226,
+    "parent_c": 32
+  },
+  {
+    "c": 160,
+    "t": "Польові P-канальні",
+    "u": "polovi-p-kanalni",
+    "g": 227,
+    "parent_c": 32
+  },
+  {
+    "c": 483,
+    "t": "Тиристори",
+    "u": "tyrystory",
+    "parent_c": 540
+  },
+  {
+    "c": 561,
+    "t": "Тиристори, діністори",
+    "u": "tyrystory-dinistory",
+    "g": 332,
+    "parent_c": 483
+  },
+  {
+    "c": 513,
+    "t": "Тріаки (сімістори)",
+    "u": "triaky-simistory",
+    "g": 333,
+    "parent_c": 483
+  },
+  {
+    "c": 448,
+    "t": "Датчики",
+    "u": "datchyky",
+    "g": 309,
+    "parent_c": 540
+  },
+  {
+    "c": 472,
+    "t": "Радіомодулі",
+    "u": "radiomoduli",
+    "g": 219,
+    "parent_c": 540
+  },
+  {
+    "c": 20,
+    "t": "Антени",
+    "u": "anteny",
+    "g": 83,
+    "parent_c": 540
+  },
+  {
+    "c": 525,
+    "t": "Пасивні компоненти",
+    "u": "pasyvni-komponenty"
+  },
+  {
+    "c": 25,
+    "t": "Конденсатори",
+    "u": "kondensatory",
+    "parent_c": 525
+  },
+  {
+    "c": 490,
+    "t": "Електролітичні SMD конденсатори",
+    "u": "elektrolitychni-smd-kondensatory",
+    "g": 347,
+    "parent_c": 25
+  },
+  {
+    "c": 73,
+    "t": "Електролітичні конденсатори вивідні",
+    "u": "elektrolitychni-kondensatory-vyvidni",
+    "g": 50,
+    "parent_c": 25
+  },
+  {
+    "c": 71,
+    "t": "Керамічні SMD конденсатори",
+    "u": "keramichni-smd-kondensatory",
+    "parent_c": 25
+  },
+  {
+    "c": 381,
+    "t": "0402",
+    "u": "0402",
+    "g": 84,
+    "parent_c": 71
+  },
+  {
+    "c": 77,
+    "t": "0603",
+    "u": "0603",
+    "g": 72,
+    "parent_c": 71
+  },
+  {
+    "c": 78,
+    "t": "0805",
+    "u": "0805",
+    "g": 47,
+    "parent_c": 71
+  },
+  {
+    "c": 79,
+    "t": "1206",
+    "u": "1206",
+    "g": 40,
+    "parent_c": 71
+  },
+  {
+    "c": 382,
+    "t": "1210",
+    "u": "1210",
+    "g": 63,
+    "parent_c": 71
+  },
+  {
+    "c": 383,
+    "t": "1812",
+    "u": "1812",
+    "g": 68,
+    "parent_c": 71
+  },
+  {
+    "c": 454,
+    "t": "1825",
+    "u": "1825",
+    "g": 117,
+    "parent_c": 71
+  },
+  {
+    "c": 455,
+    "t": "2220",
+    "u": "2220",
+    "g": 87,
+    "parent_c": 71
+  },
+  {
+    "c": 72,
+    "t": "Керамічні конденсатори вивідні",
+    "u": "keramichni-kondensatory-vyvidni",
+    "parent_c": 25
+  },
+  {
+    "c": 83,
+    "t": "Багатошарові конденсатори",
+    "u": "bahatosharovi-kondensatory",
+    "g": 209,
+    "parent_c": 72
+  },
+  {
+    "c": 84,
+    "t": "Високовольтні керамічні конденсатори",
+    "u": "vysokovoltni-keramichni-kondensatory",
+    "g": 207,
+    "parent_c": 72
+  },
+  {
+    "c": 82,
+    "t": "Дискові керамічні конденсатори",
+    "u": "dyskovi-keramichni-kondensatory",
+    "g": 208,
+    "parent_c": 72
+  },
+  {
+    "c": 85,
+    "t": "Підстроювальні SMD конденсатори",
+    "u": "pidstroiuvalni-smd-kondensatory",
+    "g": 75,
+    "parent_c": 25
+  },
+  {
+    "c": 595,
+    "t": "Підстроювальні вивідні конденсатори",
+    "u": "pidstroiuvalni-vyvidni-kondensatory",
+    "g": 73,
+    "parent_c": 25
+  },
+  {
+    "c": 75,
+    "t": "Плівкові конденсатори",
+    "u": "plivkovi-kondensatory",
+    "g": 43,
+    "parent_c": 25
+  },
+  {
+    "c": 505,
+    "t": "Полімерні алюмінієві конденсатори",
+    "u": "polimerni-aliuminiievi-kondensatory",
+    "g": 365,
+    "parent_c": 25
+  },
+  {
+    "c": 517,
+    "t": "Пускові конденсатори",
+    "u": "puskovi-kondensatory",
+    "g": 371,
+    "parent_c": 25
+  },
+  {
+    "c": 74,
+    "t": "Танталові SMD конденсатори",
+    "u": "tantalovi-smd-kondensatory",
+    "g": 54,
+    "parent_c": 25
+  },
+  {
+    "c": 518,
+    "t": "Танталові вивідні конденсатори",
+    "u": "tantalovi-vyvidni-kondensatory",
+    "g": 369,
+    "parent_c": 25
+  },
+  {
+    "c": 173,
+    "t": "Резистори",
+    "u": "rezystory",
+    "parent_c": 525
+  },
+  {
+    "c": 554,
+    "t": "SMD резистори",
+    "u": "smd-rezystory",
+    "parent_c": 173
+  },
+  {
+    "c": 727,
+    "t": "0201",
+    "u": "0201",
+    "g": 503,
+    "parent_c": 554
+  },
+  {
+    "c": 384,
+    "t": "0402",
+    "u": "0402",
+    "g": 118,
+    "parent_c": 554
+  },
+  {
+    "c": 199,
+    "t": "0603",
+    "u": "0603",
+    "g": 74,
+    "parent_c": 554
+  },
+  {
+    "c": 177,
+    "t": "0805",
+    "u": "0805",
+    "g": 46,
+    "parent_c": 554
+  },
+  {
+    "c": 180,
+    "t": "1206",
+    "u": "1206",
+    "g": 61,
+    "parent_c": 554
+  },
+  {
+    "c": 376,
+    "t": "1210",
+    "u": "1210",
+    "g": 105,
+    "parent_c": 554
+  },
+  {
+    "c": 377,
+    "t": "2010",
+    "u": "2010",
+    "g": 70,
+    "parent_c": 554
+  },
+  {
+    "c": 185,
+    "t": "2512",
+    "u": "2512",
+    "g": 64,
+    "parent_c": 554
+  },
+  {
+    "c": 610,
+    "t": "MELF (0204, 0207)",
+    "u": "melf-0204-0207",
+    "g": 412,
+    "parent_c": 554
+  },
+  {
+    "c": 555,
+    "t": "Вивідні резистори",
+    "u": "vyvidni-rezystory",
+    "parent_c": 173
+  },
+  {
+    "c": 385,
+    "t": "0,125W",
+    "u": "0-125w",
+    "g": 106,
+    "parent_c": 555
+  },
+  {
+    "c": 386,
+    "t": "0,25W",
+    "u": "0-25w",
+    "g": 107,
+    "parent_c": 555
+  },
+  {
+    "c": 387,
+    "t": "0,4 ... 0,6W",
+    "u": "0-4-0-6w",
+    "g": 239,
+    "parent_c": 555
+  },
+  {
+    "c": 388,
+    "t": "1W",
+    "u": "1w",
+    "g": 236,
+    "parent_c": 555
+  },
+  {
+    "c": 389,
+    "t": "2W",
+    "u": "2w",
+    "g": 237,
+    "parent_c": 555
+  },
+  {
+    "c": 480,
+    "t": "3W",
+    "u": "3w",
+    "g": 238,
+    "parent_c": 555
+  },
+  {
+    "c": 577,
+    "t": "5W (метало-оксидні)",
+    "u": "5w-metalo-oksydni",
+    "g": 240,
+    "parent_c": 555
+  },
+  {
+    "c": 390,
+    "t": "Резистори цементні вивідні 2 ... 25W",
+    "u": "rezystory-tsementni-vyvidni-2-25w",
+    "g": 108,
+    "parent_c": 555
+  },
+  {
+    "c": 563,
+    "t": "50W (потужні в корпусі TO-220)",
+    "u": "50w-potuzhni-v-korpusi-to-220",
+    "g": 398,
+    "parent_c": 555
+  },
+  {
+    "c": 611,
+    "t": "100W (потужні в корпусі TO-247)",
+    "u": "100w-potuzhni-v-korpusi-to-247",
+    "g": 409,
+    "parent_c": 555
+  },
+  {
+    "c": 614,
+    "t": "Резистори в алюмінієвому корпусі 10-600W",
+    "u": "rezystory-v-aliuminiievomu-korpusi-10-600w",
+    "g": 423,
+    "parent_c": 555
+  },
+  {
+    "c": 535,
+    "t": "Запобіжні резистори",
+    "u": "zapobizhni-rezystory",
+    "g": 385,
+    "parent_c": 173
+  },
+  {
+    "c": 523,
+    "t": "Змінні резистори (потенціометри)",
+    "u": "zminni-rezystory-potentsiometry",
+    "g": 367,
+    "parent_c": 173
+  },
+  {
+    "c": 679,
+    "t": "Ручки для потенціометрів",
+    "u": "ruchky-dlia-potentsiometriv",
+    "g": 459,
+    "parent_c": 523
+  },
+  {
+    "c": 391,
+    "t": "Підстроювальні резистори",
+    "u": "pidstroiuvalni-rezystory",
+    "parent_c": 173
+  },
+  {
+    "c": 552,
+    "t": "SMD",
+    "u": "smd",
+    "g": 58,
+    "parent_c": 391
+  },
+  {
+    "c": 553,
+    "t": "Вивідні",
+    "u": "vyvidni",
+    "g": 48,
+    "parent_c": 391
+  },
+  {
+    "c": 647,
+    "t": "Резисторні збірки",
+    "u": "rezystorni-zbirky",
+    "parent_c": 173
+  },
+  {
+    "c": 649,
+    "t": "Резисторні збірки SMD",
+    "u": "rezystorni-zbirky-smd",
+    "g": 361,
+    "parent_c": 647
+  },
+  {
+    "c": 648,
+    "t": "Резисторні збірки вивідні",
+    "u": "rezystorni-zbirky-vyvidni",
+    "g": 363,
+    "parent_c": 647
+  },
+  {
+    "c": 720,
+    "t": "Шунти",
+    "u": "shunty",
+    "g": 495,
+    "parent_c": 173
+  },
+  {
+    "c": 57,
+    "t": "Індуктивності, дроселі",
+    "u": "induktyvnosti-droseli",
+    "parent_c": 525
+  },
+  {
+    "c": 557,
+    "t": "Дроселі силові SMD",
+    "u": "droseli-sylovi-smd",
+    "g": 327,
+    "parent_c": 57
+  },
+  {
+    "c": 558,
+    "t": "Дроселі силові вивідні",
+    "u": "droseli-sylovi-vyvidni",
+    "g": 335,
+    "parent_c": 57
+  },
+  {
+    "c": 562,
+    "t": "Індуктивності 0402",
+    "u": "induktyvnosti-0402",
+    "g": 397,
+    "parent_c": 57
+  },
+  {
+    "c": 62,
+    "t": "Індуктивності 0603",
+    "u": "induktyvnosti-0603",
+    "g": 204,
+    "parent_c": 57
+  },
+  {
+    "c": 63,
+    "t": "Індуктивності 0805",
+    "u": "induktyvnosti-0805",
+    "g": 202,
+    "parent_c": 57
+  },
+  {
+    "c": 682,
+    "t": "Індуктивності 1206",
+    "u": "induktyvnosti-1206",
+    "g": 462,
+    "parent_c": 57
+  },
+  {
+    "c": 683,
+    "t": "Індуктивності 1210",
+    "u": "induktyvnosti-1210",
+    "g": 463,
+    "parent_c": 57
+  },
+  {
+    "c": 64,
+    "t": "Індуктивності SMD інші",
+    "u": "induktyvnosti-smd-inshi",
+    "g": 203,
+    "parent_c": 57
+  },
+  {
+    "c": 646,
+    "t": "Індуктивності малої потужності що підлаштовуються ",
+    "u": "induktyvnosti-maloi-potuzhnosti-shcho-pidlashtovuiutsia",
+    "g": 425,
+    "parent_c": 57
+  },
+  {
+    "c": 65,
+    "t": "Індуктивності малопотужні вивідні",
+    "u": "induktyvnosti-malopotuzhni-vyvidni",
+    "g": 205,
+    "parent_c": 57
+  },
+  {
+    "c": 684,
+    "t": "Фільтри SMD",
+    "u": "filtry-smd",
+    "g": 466,
+    "parent_c": 57
+  },
+  {
+    "c": 21,
+    "t": "Варистори",
+    "u": "varystory",
+    "g": 62,
+    "parent_c": 525
+  },
+  {
+    "c": 325,
+    "t": "Запобіжники (плавкі та самовідтворювані)",
+    "u": "zapobizhnyky-plavki-ta-samovidtvoriuvani",
+    "parent_c": 525
+  },
+  {
+    "c": 715,
+    "t": "Автоматичні вимикачі, АВР, ПЗВ",
+    "u": "avtomatychni-vymykachi-avr-pzv",
+    "g": 493,
+    "parent_c": 325
+  },
+  {
+    "c": 546,
+    "t": "Автомобільні запобіжники",
+    "u": "avtomobilni-zapobizhnyky",
+    "g": 392,
+    "parent_c": 325
+  },
+  {
+    "c": 574,
+    "t": "Плавкі запобіжники SMD",
+    "u": "plavki-zapobizhnyky-smd",
+    "g": 382,
+    "parent_c": 325
+  },
+  {
+    "c": 551,
+    "t": "Плавкі запобіжники з виводами і без виводів",
+    "u": "plavki-zapobizhnyky-z-vyvodamy-i-bez-vyvodiv",
+    "g": 169,
+    "parent_c": 325
+  },
+  {
+    "c": 30,
+    "t": "Самовідновлюючі (PolySwitch)",
+    "u": "samovidnovliuiuchi-polyswitch",
+    "g": 225,
+    "parent_c": 325
+  },
+  {
+    "c": 575,
+    "t": "Термозапобіжники",
+    "u": "termozapobizhnyky",
+    "g": 404,
+    "parent_c": 325
+  },
+  {
+    "c": 588,
+    "t": "Тримачі запобіжників",
+    "u": "trymachi-zapobizhnykiv",
+    "g": 358,
+    "parent_c": 325
+  },
+  {
+    "c": 564,
+    "t": "Кварцові резонатори, генератори, фільтри і т.п.",
+    "u": "kvartsovi-rezonatory-heneratory-filtry-i-t-p",
+    "parent_c": 525
+  },
+  {
+    "c": 24,
+    "t": "Резонатори і генератори",
+    "u": "rezonatory-i-heneratory",
+    "g": 59,
+    "parent_c": 564
+  },
+  {
+    "c": 565,
+    "t": "Фільтри, дискримінатори",
+    "u": "filtry-dyskryminatory",
+    "g": 399,
+    "parent_c": 564
+  },
+  {
+    "c": 594,
+    "t": "Кнопки та клавіатури",
+    "u": "knopky-ta-klaviatury",
+    "g": 410,
+    "parent_c": 525
+  },
+  {
+    "c": 678,
+    "t": "Ковпачки для кнопок",
+    "u": "kovpachky-dlia-knopok",
+    "g": 458,
+    "parent_c": 594
+  },
+  {
+    "c": 111,
+    "t": "Перемикачі, тумблери",
+    "u": "peremykachi-tumblery",
+    "g": 65,
+    "parent_c": 525
+  },
+  {
+    "c": 510,
+    "t": "Розрядники",
+    "u": "rozriadnyky",
+    "g": 355,
+    "parent_c": 525
+  },
+  {
+    "c": 438,
+    "t": "Суперконденсатори, іоністори",
+    "u": "superkondensatory-ionistory",
+    "g": 210,
+    "parent_c": 525
+  },
+  {
+    "c": 163,
+    "t": "Термістори",
+    "u": "termistory",
+    "g": 235,
+    "parent_c": 525
+  },
+  {
+    "c": 23,
+    "t": "Трансформатори, мережеві фільтри, силові дроселі",
+    "u": "transformatory-merezhevi-filtry-sylovi-droseli",
+    "parent_c": 525
+  },
+  {
+    "c": 442,
+    "t": "Сердечники, каркаси, скоби (для моткових виробів)",
+    "u": "serdechnyky-karkasy-skoby-dlia-motkovykh-vyrobiv",
+    "g": 334,
+    "parent_c": 23
+  },
+  {
+    "c": 515,
+    "t": "Трансформатори залиті герметичні",
+    "u": "transformatory-zalyti-hermetychni",
+    "g": 370,
+    "parent_c": 23
+  },
+  {
+    "c": 59,
+    "t": "Трансформатори інші",
+    "u": "transformatory-inshi",
+    "g": 206,
+    "parent_c": 23
+  },
+  {
+    "c": 524,
+    "t": "Трансформатори тороїдальні",
+    "u": "transformatory-toroidalni",
+    "g": 366,
+    "parent_c": 23
+  },
+  {
+    "c": 584,
+    "t": "Фільтри лінійні, мережеві, дроселі на торі",
+    "u": "filtry-liniini-merezhevi-droseli-na-tori",
+    "g": 221,
+    "parent_c": 23
+  },
+  {
+    "c": 560,
+    "t": "Трансформатори рядкові",
+    "u": "transformatory-riadkovi",
+    "g": 376,
+    "parent_c": 23
+  },
+  {
+    "c": 481,
+    "t": "Реле",
+    "u": "rele",
+    "g": 311
+  },
+  {
+    "c": 28,
+    "t": "Роз'єми, клеми, з'єднувачі",
+    "u": "roziemy-klemy-ziednuvachi"
+  },
+  {
+    "c": 721,
+    "t": "DVI, HDMI, VGA",
+    "u": "dvi-hdmi-vga",
+    "g": 496,
+    "parent_c": 28
+  },
+  {
+    "c": 533,
+    "t": "Mini-Fit та Micro-Fit",
+    "u": "mini-fit-ta-micro-fit",
+    "g": 384,
+    "parent_c": 28
+  },
+  {
+    "c": 534,
+    "t": "USB",
+    "u": "usb",
+    "g": 381,
+    "parent_c": 28
+  },
+  {
+    "c": 668,
+    "t": "Авіаційні роз'єми",
+    "u": "aviatsiini-roziemy",
+    "g": 447,
+    "parent_c": 28
+  },
+  {
+    "c": 491,
+    "t": "Аудіо",
+    "u": "audio",
+    "g": 346,
+    "parent_c": 28
+  },
+  {
+    "c": 100,
+    "t": "ВЧ роз'єми та перехідники",
+    "u": "vch-roziemy-ta-perekhidnyky",
+    "g": 44,
+    "parent_c": 28
+  },
+  {
+    "c": 106,
+    "t": "Інтерфейсні (D-SUB та ін.)",
+    "u": "interfeisni-d-sub-ta-in",
+    "g": 69,
+    "parent_c": 28
+  },
+  {
+    "c": 254,
+    "t": "Клеми",
+    "u": "klemy",
+    "g": 299,
+    "parent_c": 28
+  },
+  {
+    "c": 285,
+    "t": "Клемники",
+    "u": "klemnyky",
+    "g": 254,
+    "parent_c": 28
+  },
+  {
+    "c": 478,
+    "t": "Комутаційні DIN",
+    "u": "komutatsiini-din",
+    "g": 42,
+    "parent_c": 28
+  },
+  {
+    "c": 477,
+    "t": "Мережеві (220VAC)",
+    "u": "merezhevi-220vac",
+    "g": 231,
+    "parent_c": 28
+  },
+  {
+    "c": 444,
+    "t": "Міжплатні з'єднувачі",
+    "u": "mizhplatni-ziednuvachi",
+    "g": 66,
+    "parent_c": 28
+  },
+  {
+    "c": 101,
+    "t": "Низьковольтного живлення",
+    "u": "nyzkovoltnoho-zhyvlennia",
+    "g": 71,
+    "parent_c": 28
+  },
+  {
+    "c": 623,
+    "t": "Панелі для мікросхем",
+    "u": "paneli-dlia-mikroskhem",
+    "g": 233,
+    "parent_c": 28
+  },
+  {
+    "c": 669,
+    "t": "Панельки для мікросхем з нульовим зусиллям",
+    "u": "panelky-dlia-mikroskhem-z-nulovym-zusylliam",
+    "g": 451,
+    "parent_c": 28
+  },
+  {
+    "c": 104,
+    "t": "Під Надплоскі шлейфи",
+    "u": "pid-nadploski-shleify",
+    "g": 232,
+    "parent_c": 28
+  },
+  {
+    "c": 108,
+    "t": "Роз'єми для карт SIM, microSIM, SD, microSD, Smart",
+    "u": "roziemy-dlia-kart-sim-microsim-sd-microsd-smart",
+    "g": 234,
+    "parent_c": 28
+  },
+  {
+    "c": 615,
+    "t": "Роз'єми різні СНД",
+    "u": "roziemy-rizni-snd",
+    "g": 424,
+    "parent_c": 28
+  },
+  {
+    "c": 105,
+    "t": "Телефонні (RJ9, RJ11, RJ12, RJ45)",
+    "u": "telefonni-rj9-rj11-rj12-rj45",
+    "g": 67,
+    "parent_c": 28
+  },
+  {
+    "c": 107,
+    "t": "Для мобільних телефонів",
+    "u": "dlia-mobilnykh-telefoniv",
+    "g": 45,
+    "parent_c": 28
+  },
+  {
+    "c": 110,
+    "t": "Інші",
+    "u": "inshi",
+    "g": 230,
+    "parent_c": 28
+  },
+  {
+    "c": 499,
+    "t": "Оптоелектроніка",
+    "u": "optoelektronika"
+  },
+  {
+    "c": 634,
+    "t": "Світлодіоди ",
+    "u": "svitlodiody",
+    "parent_c": 499
+  },
+  {
+    "c": 582,
+    "t": "Лінзи, тримачі, оправлення для світлодіодів",
+    "u": "linzy-trymachi-opravlennia-dlia-svitlodiodiv",
+    "g": 405,
+    "parent_c": 634
+  },
+  {
+    "c": 447,
+    "t": "Світлодіоди видимого спектра SMD",
+    "u": "svitlodiody-vydymoho-spektra-smd",
+    "g": 344,
+    "parent_c": 634
+  },
+  {
+    "c": 260,
+    "t": "Світлодіоди видимого спектра вивідні",
+    "u": "svitlodiody-vydymoho-spektra-vyvidni",
+    "g": 195,
+    "parent_c": 634
+  },
+  {
+    "c": 579,
+    "t": "Світлодіоди видимого спектра потужні",
+    "u": "svitlodiody-vydymoho-spektra-potuzhni",
+    "g": 298,
+    "parent_c": 634
+  },
+  {
+    "c": 261,
+    "t": "Світлодіоди інфрачервоні",
+    "u": "svitlodiody-infrachervoni",
+    "g": 200,
+    "parent_c": 634
+  },
+  {
+    "c": 578,
+    "t": "Світлодіоди лазерні",
+    "u": "svitlodiody-lazerni",
+    "g": 149,
+    "parent_c": 634
+  },
+  {
+    "c": 672,
+    "t": "Світлодіоди ультрафіолетові",
+    "u": "svitlodiody-ultrafioletovi",
+    "g": 452,
+    "parent_c": 634
+  },
+  {
+    "c": 687,
+    "t": "Фітосвітлодіоди",
+    "u": "fitosvitlodiody",
+    "g": 469,
+    "parent_c": 634
+  },
+  {
+    "c": 297,
+    "t": "Лампи світлодіодні, енергозберігаючі",
+    "u": "lampy-svitlodiodni-enerhozberihaiuchi",
+    "g": 342,
+    "parent_c": 499
+  },
+  {
+    "c": 31,
+    "t": "Ліхтарі, світильники та інше",
+    "u": "likhtari-svitylnyky-ta-inshe",
+    "g": 197,
+    "parent_c": 499
+  },
+  {
+    "c": 162,
+    "t": "Рідкокристалічні індикатори",
+    "u": "ridkokrystalichni-indykatory",
+    "g": 194,
+    "parent_c": 499
+  },
+  {
+    "c": 581,
+    "t": "Світлодіодні контролери, діммери, регулятори",
+    "u": "svitlodiodni-kontrolery-dimmery-rehuliatory",
+    "g": 383,
+    "parent_c": 499
+  },
+  {
+    "c": 266,
+    "t": "Світлодіодні матриці і кластери",
+    "u": "svitlodiodni-matrytsi-i-klastery",
+    "g": 201,
+    "parent_c": 499
+  },
+  {
+    "c": 265,
+    "t": "Світлодіодні стрічки, смуги, трубки",
+    "u": "svitlodiodni-strichky-smuhy-trubky",
+    "g": 343,
+    "parent_c": 499
+  },
+  {
+    "c": 224,
+    "t": "Семисегментні індикатори (цифрові та літерні)",
+    "u": "semysehmentni-indykatory-tsyfrovi-ta-literni",
+    "g": 198,
+    "parent_c": 499
+  },
+  {
+    "c": 709,
+    "t": "Сигнальні та індикаторні лампи",
+    "u": "syhnalni-ta-indykatorni-lampy",
+    "g": 488,
+    "parent_c": 499
+  },
+  {
+    "c": 538,
+    "t": "Фотодіоди, фототранзистори, фоторезистори",
+    "u": "fotodiody-fototranzystory-fotorezystory",
+    "g": 387,
+    "parent_c": 499
+  },
+  {
+    "c": 567,
+    "t": "Блоки живлення для світлодіодів та світлодіодних виробів",
+    "u": "bloky-zhyvlennia-dlia-svitlodiodiv-ta-svitlodiodnykh-vyrobiv",
+    "g": 403,
+    "parent_c": 499
+  },
+  {
+    "c": 218,
+    "t": "Блоки та елементи живлення",
+    "u": "bloky-ta-elementy-zhyvlennia"
+  },
+  {
+    "c": 566,
+    "t": "AC / DC адаптери",
+    "u": "ac-dc-adaptery",
+    "g": 400,
+    "parent_c": 218
+  },
+  {
+    "c": 445,
+    "t": "AC / DC блоки живлення що вбудовуються",
+    "u": "ac-dc-bloky-zhyvlennia-shcho-vbudovuiutsia",
+    "g": 340,
+    "parent_c": 218
+  },
+  {
+    "c": 580,
+    "t": "DC / DC перетворювачі",
+    "u": "dc-dc-peretvoriuvachi",
+    "g": 406,
+    "parent_c": 218
+  },
+  {
+    "c": 567,
+    "t": "Блоки живлення для світлодіодів та світлодіодних виробів",
+    "u": "bloky-zhyvlennia-dlia-svitlodiodiv-ta-svitlodiodnykh-vyrobiv",
+    "g": 403,
+    "parent_c": 218
+  },
+  {
+    "c": 569,
+    "t": "Блоки живлення на DIN-рейку",
+    "u": "bloky-zhyvlennia-na-din-reiku",
+    "g": 401,
+    "parent_c": 218
+  },
+  {
+    "c": 723,
+    "t": "Зарядні модулі, балансири та BMS",
+    "u": "zariadni-moduli-balansyry-ta-bms",
+    "g": 498,
+    "parent_c": 218
+  },
+  {
+    "c": 590,
+    "t": "Зарядні пристрої",
+    "u": "zariadni-prystroi",
+    "g": 389,
+    "parent_c": 218
+  },
+  {
+    "c": 589,
+    "t": "Інвертори (DC / AC перетворювачі)",
+    "u": "invertory-dc-ac-peretvoriuvachi",
+    "g": 364,
+    "parent_c": 218
+  },
+  {
+    "c": 568,
+    "t": "Лабораторні блоки живлення",
+    "u": "laboratorni-bloky-zhyvlennia",
+    "g": 402,
+    "parent_c": 218
+  },
+  {
+    "c": 640,
+    "t": "Шнури мережеві та низьковольтного живлення",
+    "u": "shnury-merezhevi-ta-nyzkovoltnoho-zhyvlennia",
+    "g": 56,
+    "parent_c": 218
+  },
+  {
+    "c": 542,
+    "t": "Корпусні та встановлювальні вироби",
+    "u": "korpusni-ta-vstanovliuvalni-vyroby"
+  },
+  {
+    "c": 492,
+    "t": "Корпуси",
+    "u": "korpusy",
+    "g": 348,
+    "parent_c": 542
+  },
+  {
+    "c": 674,
+    "t": "Аксесуари до корпусів",
+    "u": "aksesuary-do-korpusiv",
+    "g": 454,
+    "parent_c": 542
+  },
+  {
+    "c": 497,
+    "t": "Вентилятори та аксесуари",
+    "u": "ventyliatory-ta-aksesuary",
+    "g": 350,
+    "parent_c": 542
+  },
+  {
+    "c": 324,
+    "t": "Динаміки, мікрофони, звуковипромінювачі",
+    "u": "dynamiky-mikrofony-zvukovyprominiuvachi",
+    "g": 53,
+    "parent_c": 542
+  },
+  {
+    "c": 729,
+    "t": "Електрозамки та електромагніти",
+    "u": "elektrozamky-ta-elektromahnity",
+    "g": 504,
+    "parent_c": 542
+  },
+  {
+    "c": 167,
+    "t": "Магніти",
+    "u": "mahnity",
+    "g": 338,
+    "parent_c": 542
+  },
+  {
+    "c": 688,
+    "t": "Механічні компоненти",
+    "u": "mekhanichni-komponenty",
+    "g": 470,
+    "parent_c": 542
+  },
+  {
+    "c": 20,
+    "t": "Антени",
+    "u": "anteny",
+    "g": 83,
+    "parent_c": 542
+  },
+  {
+    "c": 597,
+    "t": "Мотори (двигуни)",
+    "u": "motory-dvyhuny",
+    "g": 408,
+    "parent_c": 542
+  },
+  {
+    "c": 717,
+    "t": "Кріплення та металеві вироби",
+    "u": "kriplennia-ta-metalevi-vyroby"
+  },
+  {
+    "c": 724,
+    "t": "Втулки",
+    "u": "vtulky",
+    "g": 499,
+    "parent_c": 717
+  },
+  {
+    "c": 676,
+    "t": "Гайки",
+    "u": "haiky",
+    "g": 456,
+    "parent_c": 717
+  },
+  {
+    "c": 675,
+    "t": "Гвинти",
+    "u": "hvynty",
+    "g": 455,
+    "parent_c": 717
+  },
+  {
+    "c": 677,
+    "t": "Кабельні стяжки",
+    "u": "kabelni-stiazhky",
+    "g": 457,
+    "parent_c": 717
+  },
+  {
+    "c": 722,
+    "t": "Кріплення для проводів",
+    "u": "kriplennia-dlia-provodiv",
+    "g": 497,
+    "parent_c": 717
+  },
+  {
+    "c": 716,
+    "t": "Набори металовиробів",
+    "u": "nabory-metalovyrobiv",
+    "g": 494,
+    "parent_c": 717
+  },
+  {
+    "c": 532,
+    "t": "Радіатори",
+    "u": "radiatory",
+    "g": 386,
+    "parent_c": 717
+  },
+  {
+    "c": 680,
+    "t": "Стойки дистанцюючі",
+    "u": "stoiky-dystantsiuiuchi",
+    "g": 460,
+    "parent_c": 717
+  },
+  {
+    "c": 681,
+    "t": "Шайби",
+    "u": "shaiby",
+    "g": 461,
+    "parent_c": 717
+  },
+  {
+    "c": 710,
+    "t": "Шурупи",
+    "u": "shurupy",
+    "g": 489,
+    "parent_c": 717
+  },
+  {
+    "c": 639,
+    "t": "Кабель, провід, шлейф, мережеві шнури",
+    "u": "kabel-provid-shleif-merezhevi-shnury"
+  },
+  {
+    "c": 685,
+    "t": "Кабель",
+    "u": "kabel",
+    "g": 467,
+    "parent_c": 639
+  },
+  {
+    "c": 547,
+    "t": "Кабельні перехідники",
+    "u": "kabelni-perekhidnyky",
+    "g": 391,
+    "parent_c": 639
+  },
+  {
+    "c": 644,
+    "t": "Провода монтажні",
+    "u": "provoda-montazhni",
+    "g": 428,
+    "parent_c": 639
+  },
+  {
+    "c": 643,
+    "t": "Шлейф",
+    "u": "shleif",
+    "g": 427,
+    "parent_c": 639
+  },
+  {
+    "c": 640,
+    "t": "Шнури мережеві та низьковольтного живлення",
+    "u": "shnury-merezhevi-ta-nyzkovoltnoho-zhyvlennia",
+    "g": 56,
+    "parent_c": 639
+  },
+  {
+    "c": 617,
+    "t": "Інструмент та прилади",
+    "u": "instrument-ta-prylady"
+  },
+  {
+    "c": 504,
+    "t": "Інструмент",
+    "u": "instrument",
+    "parent_c": 617
+  },
+  {
+    "c": 659,
+    "t": "Антистатичні рукавички та килимки",
+    "u": "antystatychni-rukavychky-ta-kylymky",
+    "g": 431,
+    "parent_c": 504
+  },
+  {
+    "c": 651,
+    "t": "Бокорізи, кусачки, кліщі, щипці, плоскогубці, круглогубці, пасатижі, затискачі",
+    "u": "bokorizy-kusachky-klishchi-shchyptsi-ploskohubtsi-kruhlohubtsi-pasatyzhi-zatyskachi",
+    "g": 432,
+    "parent_c": 504
+  },
+  {
+    "c": 654,
+    "t": "Викрутки, ключі, шестигранники",
+    "u": "vykrutky-kliuchi-shestyhrannyky",
+    "g": 437,
+    "parent_c": 504
+  },
+  {
+    "c": 666,
+    "t": "Дзеркала, лінзи",
+    "u": "dzerkala-linzy",
+    "g": 440,
+    "parent_c": 504
+  },
+  {
+    "c": 660,
+    "t": "Дрилі, свердла",
+    "u": "dryli-sverdla",
+    "g": 433,
+    "parent_c": 504
+  },
+  {
+    "c": 661,
+    "t": "Інструмент для зачистки та обрізки кабелю",
+    "u": "instrument-dlia-zachystky-ta-obrizky-kabeliu",
+    "g": 434,
+    "parent_c": 504
+  },
+  {
+    "c": 658,
+    "t": "Інструменти (різне)",
+    "u": "instrumenty-rizne",
+    "g": 445,
+    "parent_c": 504
+  },
+  {
+    "c": 662,
+    "t": "Набори інструментів",
+    "u": "nabory-instrumentiv",
+    "g": 444,
+    "parent_c": 504
+  },
+  {
+    "c": 664,
+    "t": "Надфілі",
+    "u": "nadfili",
+    "g": 441,
+    "parent_c": 504
+  },
+  {
+    "c": 653,
+    "t": "Ножі, скальпелі, леза",
+    "u": "nozhi-skalpeli-leza",
+    "g": 435,
+    "parent_c": 504
+  },
+  {
+    "c": 657,
+    "t": "Обжимний інструмент",
+    "u": "obzhymnyi-instrument",
+    "g": 436,
+    "parent_c": 504
+  },
+  {
+    "c": 652,
+    "t": "Пінцети, екстрактори",
+    "u": "pintsety-ekstraktory",
+    "g": 443,
+    "parent_c": 504
+  },
+  {
+    "c": 656,
+    "t": "Пістолети клейові",
+    "u": "pistolety-kleiovi",
+    "g": 438,
+    "parent_c": 504
+  },
+  {
+    "c": 655,
+    "t": "Сумки",
+    "u": "sumky",
+    "g": 442,
+    "parent_c": 504
+  },
+  {
+    "c": 663,
+    "t": "Штангенциркулі",
+    "u": "shtanhentsyrkuli",
+    "g": 439,
+    "parent_c": 504
+  },
+  {
+    "c": 473,
+    "t": "Прилади вимірювальні (Мультиметри, Тестери)",
+    "u": "prylady-vymiriuvalni-multymetry-testery",
+    "g": 57,
+    "parent_c": 617
+  },
+  {
+    "c": 667,
+    "t": "Аксесуари до інструменту та обладнання",
+    "u": "aksesuary-do-instrumentu-ta-obladnannia",
+    "g": 446,
+    "parent_c": 617
+  },
+  {
+    "c": 568,
+    "t": "Лабораторні блоки живлення",
+    "u": "laboratorni-bloky-zhyvlennia",
+    "g": 402,
+    "parent_c": 617
+  },
+  {
+    "c": 545,
+    "t": "Мікроскопи, бінокуляри, лупи, лампи збільшувальні",
+    "u": "mikroskopy-binokuliary-lupy-lampy-zbilshuvalni",
+    "g": 394,
+    "parent_c": 617
+  },
+  {
+    "c": 583,
+    "t": "Побутова електроніка",
+    "u": "pobutova-elektronika",
+    "g": 390,
+    "parent_c": 617
+  },
+  {
+    "c": 544,
+    "t": "Програматори, засоби налагодження",
+    "u": "prohramatory-zasoby-nalahodzhennia",
+    "g": 395,
+    "parent_c": 617
+  },
+  {
+    "c": 718,
+    "t": "Модульні елементи",
+    "u": "modulni-elementy"
+  },
+  {
+    "c": 620,
+    "t": "Arduino та супутні модульні елементи",
+    "u": "arduino-ta-suputni-modulni-elementy",
+    "g": 426,
+    "parent_c": 718
+  },
+  {
+    "c": 725,
+    "t": "FPV обладнання",
+    "u": "fpv-obladnannia",
+    "g": 501,
+    "parent_c": 718
+  },
+  {
+    "c": 686,
+    "t": "RFID мітки, зчитувачі та програматори",
+    "u": "rfid-mitky-zchytuvachi-ta-prohramatory",
+    "g": 468,
+    "parent_c": 718
+  },
+  {
+    "c": 608,
+    "t": "Вбудовувані принтери",
+    "u": "vbudovuvani-pryntery",
+    "g": 411,
+    "parent_c": 718
+  },
+  {
+    "c": 699,
+    "t": "Елементи розумного дому",
+    "u": "elementy-rozumnoho-domu",
+    "g": 479,
+    "parent_c": 718
+  },
+  {
+    "c": 475,
+    "t": "Конструктори, модулі для збирання електронних пристроїв",
+    "u": "konstruktory-moduli-dlia-zbyrannia-elektronnykh-prystroiv",
+    "g": 341,
+    "parent_c": 718
+  },
+  {
+    "c": 498,
+    "t": "Макетні плати",
+    "u": "maketni-platy",
+    "parent_c": 718
+  },
+  {
+    "c": 670,
+    "t": "Макетні плати безпаєчні та провода до них",
+    "u": "maketni-platy-bezpaiechni-ta-provoda-do-nykh",
+    "g": 349,
+    "parent_c": 498
+  },
+  {
+    "c": 671,
+    "t": "Макетні плати під пайку",
+    "u": "maketni-platy-pid-paiku",
+    "g": 450,
+    "parent_c": 498
+  },
+  {
+    "c": 597,
+    "t": "Мотори (двигуни)",
+    "u": "motory-dvyhuny",
+    "g": 408,
+    "parent_c": 718
+  },
+  {
+    "c": 544,
+    "t": "Програматори, засоби налагодження",
+    "u": "prohramatory-zasoby-nalahodzhennia",
+    "g": 395,
+    "parent_c": 718
+  },
+  {
+    "c": 726,
+    "t": "Терморегулятори та термометри",
+    "u": "termorehuliatory-ta-termometry",
+    "g": 502,
+    "parent_c": 718
+  },
+  {
+    "c": 472,
+    "t": "Радіомодулі",
+    "u": "radiomoduli",
+    "g": 219,
+    "parent_c": 718
+  },
+  {
+    "c": 20,
+    "t": "Антени",
+    "u": "anteny",
+    "g": 83,
+    "parent_c": 718
+  },
+  {
+    "c": 448,
+    "t": "Датчики",
+    "u": "datchyky",
+    "g": 309,
+    "parent_c": 718
+  },
+  {
+    "c": 581,
+    "t": "Світлодіодні контролери, діммери, регулятори",
+    "u": "svitlodiodni-kontrolery-dimmery-rehuliatory",
+    "g": 383,
+    "parent_c": 718
+  },
+  {
+    "c": 580,
+    "t": "DC / DC перетворювачі",
+    "u": "dc-dc-peretvoriuvachi",
+    "g": 406,
+    "parent_c": 718
+  },
+  {
+    "c": 583,
+    "t": "Побутова електроніка",
+    "u": "pobutova-elektronika",
+    "g": 390,
+    "parent_c": 718
+  },
+  {
+    "c": 162,
+    "t": "Рідкокристалічні індикатори",
+    "u": "ridkokrystalichni-indykatory",
+    "g": 194,
+    "parent_c": 718
+  },
+  {
+    "c": 645,
+    "t": "Конструктори \"Практична електроніка\"",
+    "u": "konstruktory-praktychna-elektronika",
+    "g": 429
+  },
+  {
+    "c": 641,
+    "t": "Хімія",
+    "u": "khimiia"
+  },
+  {
+    "c": 692,
+    "t": "Для виготовлення друкованих плат",
+    "u": "dlia-vyhotovlennia-drukovanykh-plat",
+    "g": 476,
+    "parent_c": 641
+  },
+  {
+    "c": 694,
+    "t": "Заливальні маси, компаунди",
+    "u": "zalyvalni-masy-kompaundy",
+    "g": 477,
+    "parent_c": 641
+  },
+  {
+    "c": 691,
+    "t": "Засоби очищення",
+    "u": "zasoby-ochyshchennia",
+    "g": 473,
+    "parent_c": 641
+  },
+  {
+    "c": 690,
+    "t": "Захисні покриття",
+    "u": "zakhysni-pokryttia",
+    "g": 472,
+    "parent_c": 641
+  },
+  {
+    "c": 697,
+    "t": "Інша хімія",
+    "u": "insha-khimiia",
+    "g": 351,
+    "parent_c": 641
+  },
+  {
+    "c": 693,
+    "t": "Клеї",
+    "u": "klei",
+    "g": 475,
+    "parent_c": 641
+  },
+  {
+    "c": 695,
+    "t": "Мастильні матеріали",
+    "u": "mastylni-materialy",
+    "g": 474,
+    "parent_c": 641
+  },
+  {
+    "c": 689,
+    "t": "Теплопровідні матеріали",
+    "u": "teploprovidni-materialy",
+    "g": 471,
+    "parent_c": 641
+  },
+  {
+    "c": 503,
+    "t": "Ізоляційні матеріали",
+    "u": "izoliatsiini-materialy",
+    "g": 359
+  },
+  {
+    "c": 673,
+    "t": "Різні комплектуючі",
+    "u": "rizni-komplektuiuchi"
+  },
+  {
+    "c": 719,
+    "t": "Різні комплектуючі 1",
+    "u": "rizni-komplektuiuchi-1",
+    "g": 39,
+    "parent_c": 673
+  },
+  {
+    "c": 700,
+    "t": "Різні комплектуючі 2",
+    "u": "rizni-komplektuiuchi-2",
+    "g": 339,
+    "parent_c": 673
+  },
+  {
+    "c": 707,
+    "t": "Різні комплектуючі 3",
+    "u": "rizni-komplektuiuchi-3",
+    "g": 480,
+    "parent_c": 673
+  }
+]

@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Уніфікація товарів</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0f0f11;
+        --surface: #17171b;
+        --surface2: #1e1e24;
+        --border: #2a2a33;
+        --accent: #5b8cff;
+        --green: #3ecf8e;
+        --red: #ff5757;
+        --orange: #ff9f43;
+        --muted: #5a5a72;
+        --text: #e8e8f0;
+        --text2: #9898b8;
+        --mono: "IBM Plex Mono", monospace;
+        --sans: "IBM Plex Sans", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* ── Top bar ─────────────────────────────────────────────── */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .topbar h1 {
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--accent);
+        letter-spacing: -0.3px;
+      }
+      .topbar .badge {
+        font-family: var(--mono);
+        font-size: 11px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        padding: 2px 8px;
+        border-radius: 3px;
+        color: var(--text2);
+      }
+      .topbar .badge span {
+        color: var(--orange);
+        font-weight: 600;
+      }
+      .topbar-right {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+
+      /* ── Layout: left list + right detail ───────────────────── */
+      .layout {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* ── LEFT PANEL ──────────────────────────────────────────── */
+      .left-panel {
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .left-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .left-header span {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .group-list {
+        overflow-y: auto;
+        flex: 1;
+        padding: 8px;
+      }
+      .group-list::-webkit-scrollbar {
+        width: 4px;
+      }
+      .group-list::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .group-list::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .group-item {
+        padding: 10px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        margin-bottom: 4px;
+        transition: all 0.15s;
+        position: relative;
+      }
+      .group-item:hover {
+        background: var(--surface2);
+        border-color: var(--border);
+      }
+      .group-item.active {
+        background: var(--surface2);
+        border-color: var(--accent);
+      }
+      .group-item .g-name {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .group-item .g-meta {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .tag {
+        font-family: var(--mono);
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 3px;
+        border: 1px solid var(--border);
+        color: var(--text2);
+        background: var(--surface);
+      }
+      .tag.brand {
+        border-color: #5b8cff44;
+        color: var(--accent);
+      }
+      .tag.kw {
+        border-color: #3ecf8e44;
+        color: var(--green);
+      }
+      .tag.qty {
+        border-color: #ff9f4344;
+        color: var(--orange);
+      }
+      .tag.count {
+        border-color: var(--border);
+        color: var(--muted);
+      }
+
+      .group-item .g-id {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      /* ── Pagination ──────────────────────────────────────────── */
+      .pagination {
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .pagination span {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text2);
+        margin: 0 auto;
+      }
+
+      /* ── RIGHT PANEL ─────────────────────────────────────────── */
+      .right-panel {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        gap: 12px;
+        color: var(--muted);
+      }
+      .empty-state .icon {
+        font-size: 48px;
+        opacity: 0.3;
+      }
+      .empty-state p {
+        font-family: var(--mono);
+        font-size: 13px;
+      }
+
+      /* ── Detail header ───────────────────────────────────────── */
+      .detail-header {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+      .detail-header .dh-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .detail-header .dh-name {
+        font-family: var(--mono);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 6px;
+        word-break: break-word;
+      }
+      .detail-header .dh-tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .detail-header .dh-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+      /* ── Detail body: two columns ────────────────────────────── */
+      .detail-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .detail-col {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-right: 1px solid var(--border);
+      }
+      .detail-col:last-child {
+        border-right: none;
+      }
+
+      .col-header {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .col-header .col-title {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text2);
+      }
+      .col-header .col-count {
+        font-family: var(--mono);
+        font-size: 10px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        padding: 1px 6px;
+        border-radius: 10px;
+        color: var(--muted);
+        margin-left: auto;
+      }
+
+      .col-scroll {
+        overflow-y: auto;
+        flex: 1;
+        padding: 8px;
+      }
+      .col-scroll::-webkit-scrollbar {
+        width: 4px;
+      }
+      .col-scroll::-webkit-scrollbar-thumb {
+        background: var(--border);
+      }
+
+      /* ── Product cards ───────────────────────────────────────── */
+      .product-card {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        margin-bottom: 6px;
+        transition: border-color 0.15s;
+      }
+      .product-card:hover {
+        border-color: var(--muted);
+      }
+      .product-card img {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        border-radius: 4px;
+        background: var(--surface2);
+        flex-shrink: 0;
+        border: 1px solid var(--border);
+      }
+      .product-card .pc-body {
+        flex: 1;
+        min-width: 0;
+      }
+      .product-card .pc-name {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+        margin-bottom: 4px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .product-card .pc-meta {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .product-card .pc-shop {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--text2);
+      }
+      .product-card .pc-shop img {
+        width: 14px;
+        height: 14px;
+        border: none;
+        background: none;
+      }
+      .product-card .pc-price {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--green);
+        margin-left: auto;
+      }
+      .product-card .pc-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      /* ── Similar group cards (collapsible) ──────────────────── */
+      .group-card {
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        margin-bottom: 6px;
+        transition: border-color 0.15s;
+        overflow: hidden;
+      }
+      .group-card:hover {
+        border-color: var(--muted);
+      }
+      .group-card.expanded {
+        border-color: var(--accent);
+      }
+
+      .gc-summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .gc-summary:hover {
+        background: var(--surface2);
+      }
+
+      .gc-expand-arrow {
+        font-size: 9px;
+        color: var(--muted);
+        transition: transform 0.2s;
+        flex-shrink: 0;
+        width: 12px;
+        text-align: center;
+      }
+      .group-card.expanded .gc-expand-arrow {
+        transform: rotate(90deg);
+      }
+
+      .gc-name {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .gc-count {
+        font-family: var(--mono);
+        font-size: 10px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        padding: 1px 6px;
+        border-radius: 10px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .gc-merge-btn {
+        flex-shrink: 0;
+      }
+
+      /* Expanded product list inside group card */
+      .gc-product-list {
+        display: none;
+        flex-direction: column;
+        gap: 1px;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+        padding: 4px;
+      }
+      .group-card.expanded .gc-product-list {
+        display: flex;
+      }
+
+      /* ── Mini product card (4 params: img, name, shop, price) ── */
+      .mini-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 4px;
+        background: var(--surface);
+        border: 1px solid transparent;
+        transition: border-color 0.12s;
+      }
+      .mini-card:hover {
+        border-color: var(--border);
+      }
+
+      .mini-card img.mc-img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        border-radius: 3px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .mini-card .mc-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .mini-card .mc-name {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mini-card .mc-bottom {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .mini-card img.mc-shop {
+        width: 13px;
+        height: 13px;
+        object-fit: contain;
+        border-radius: 2px;
+        flex-shrink: 0;
+      }
+      .mini-card .mc-shop-name {
+        font-size: 10px;
+        color: var(--text2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+      }
+      .mini-card .mc-price {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--green);
+        flex-shrink: 0;
+      }
+      .mini-card .mc-action {
+        flex-shrink: 0;
+      }
+
+      /* ── Buttons ─────────────────────────────────────────────── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 500;
+        padding: 5px 10px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--surface2);
+        color: var(--text2);
+        cursor: pointer;
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--muted);
+        color: var(--text);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #4a7be8;
+      }
+
+      .btn-green {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      .btn-green:hover {
+        background: #3ecf8e18;
+      }
+
+      .btn-red {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      .btn-red:hover {
+        background: #ff575718;
+      }
+
+      .btn-orange {
+        border-color: var(--orange);
+        color: var(--orange);
+      }
+      .btn-orange:hover {
+        background: #ff9f4318;
+      }
+
+      .btn-sm {
+        padding: 3px 8px;
+        font-size: 10px;
+      }
+
+      .btn-approve {
+        background: var(--green);
+        border-color: var(--green);
+        color: #000;
+        font-weight: 600;
+      }
+      .btn-approve:hover {
+        background: #35b87d;
+      }
+
+      /* ── Loading / spinner ───────────────────────────────────── */
+      .spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 20px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      /* ── Search bar in right col ────────────────────────────── */
+      .search-bar {
+        display: flex;
+        gap: 6px;
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        background: var(--surface);
+      }
+      .search-bar input {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 5px 10px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      .search-bar input:focus {
+        border-color: var(--accent);
+      }
+      .search-bar input::placeholder {
+        color: var(--muted);
+      }
+
+      /* ── Section separators in right col ────────────────────── */
+      .section-sep {
+        font-family: var(--mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--muted);
+        padding: 12px 4px 6px;
+      }
+
+      /* ── Toast ───────────────────────────────────────────────── */
+      #toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 9999;
+      }
+      .toast {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 8px 14px;
+        border-radius: 5px;
+        border: 1px solid var(--border);
+        background: var(--surface2);
+        color: var(--text);
+        animation: slideIn 0.2s ease;
+      }
+      .toast.success {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      .toast.error {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Top bar -->
+    <div class="topbar">
+      <h1>// product unify</h1>
+      <div class="badge">pending: <span id="total-count">…</span></div>
+      <div class="topbar-right">
+        <a
+          href="/"
+          style="
+            color: var(--text2);
+            font-family: var(--mono);
+            font-size: 12px;
+            text-decoration: none;
+          "
+          >← назад</a
+        >
+      </div>
+    </div>
+
+    <!-- Main layout -->
+    <div class="layout">
+      <!-- LEFT: group list -->
+      <div class="left-panel">
+        <div class="left-header">
+          <span>Групи для перегляду</span>
+        </div>
+        <div class="group-list" id="group-list">
+          <div class="loading-row">
+            <div class="spinner"></div>
+            завантаження…
+          </div>
+        </div>
+        <div class="pagination">
+          <button class="btn btn-sm" id="prev-page" disabled>‹ prev</button>
+          <span id="page-info">1 / 1</span>
+          <button class="btn btn-sm" id="next-page" disabled>next ›</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: detail -->
+      <div class="right-panel" id="right-panel">
+        <div class="empty-state">
+          <div class="icon">⬡</div>
+          <p>Оберіть групу для перегляду</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <script>
+      // ============================================================================
+      // STATE
+      // ============================================================================
+      let state = {
+        page: 1,
+        totalPages: 1,
+        groups: [],
+        activeGroup: null,
+        similarData: null,
+        loadingSimilar: false,
+      };
+
+      // ============================================================================
+      // HELPERS
+      // ============================================================================
+      function toast(msg, type = "success") {
+        const t = document.createElement("div");
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        document.getElementById("toast-container").appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+      }
+
+      async function api(method, url, body) {
+        const opts = {
+          method,
+          headers: { "Content-Type": "application/json" },
+        };
+        if (body) opts.body = JSON.stringify(body);
+        const r = await fetch(url, opts);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }
+
+      function tagHtml(label, cls) {
+        if (!label) return "";
+        return `<span class="tag ${cls}">${label}</span>`;
+      }
+
+      function productCardHtml(p, actions) {
+        return `
+    <div class="product-card" data-pid="${p.product_id}">
+      <img src="${p.img || "/static/placeholder.png"}" alt="" onerror="this.src='/static/placeholder.png'" />
+      <div class="pc-body">
+        <div class="pc-name">${p.product_name}</div>
+        <div class="pc-meta">
+          ${tagHtml(p.brand, "brand")}
+          ${tagHtml(p.keyword, "kw")}
+          ${tagHtml(p.quantity, "qty")}
+        </div>
+        <div class="pc-shop">
+          ${p.shop_icon ? `<img src="${p.shop_icon}" onerror="this.style.display='none'" />` : ""}
+          ${p.shop_name}
+          <span class="pc-price">${p.price ? p.price + " ₴" : ""}</span>
+        </div>
+      </div>
+      <div class="pc-actions">${actions}</div>
+    </div>`;
+      }
+
+      // ============================================================================
+      // LOAD GROUP LIST
+      // ============================================================================
+      async function loadGroups(page = 1) {
+        document.getElementById("group-list").innerHTML =
+          '<div class="loading-row"><div class="spinner"></div> завантаження…</div>';
+        try {
+          const data = await api("GET", `/api/unify/groups?page=${page}`);
+          state.groups = data.groups || [];
+          state.page = data.page;
+          state.totalPages = Math.max(1, Math.ceil(data.total / data.limit));
+          document.getElementById("total-count").textContent = data.total;
+          renderGroupList();
+          updatePagination();
+        } catch (e) {
+          document.getElementById("group-list").innerHTML =
+            '<div class="loading-row" style="color:var(--red)">помилка завантаження</div>';
+        }
+      }
+
+      function renderGroupList() {
+        const el = document.getElementById("group-list");
+        if (!state.groups.length) {
+          el.innerHTML =
+            '<div class="loading-row" style="color:var(--green)">✓ всі групи переглянуто</div>';
+          return;
+        }
+        el.innerHTML = state.groups
+          .map(
+            (g) => `
+    <div class="group-item ${state.activeGroup?.id === g.id ? "active" : ""}"
+         data-id="${g.id}" onclick="selectGroup(${g.id})">
+      <div class="g-id">#${g.id}</div>
+      <div class="g-name">${g.name}</div>
+      <div class="g-meta">
+        ${tagHtml(g.brand, "brand")}
+        ${tagHtml(g.keyword, "kw")}
+        ${tagHtml(g.quantity, "qty")}
+        <span class="tag count">${g.products.length} товарів</span>
+      </div>
+    </div>`,
+          )
+          .join("");
+      }
+
+      function updatePagination() {
+        document.getElementById("page-info").textContent =
+          `${state.page} / ${state.totalPages}`;
+        document.getElementById("prev-page").disabled = state.page <= 1;
+        document.getElementById("next-page").disabled =
+          state.page >= state.totalPages;
+      }
+
+      document.getElementById("prev-page").onclick = () =>
+        loadGroups(state.page - 1);
+      document.getElementById("next-page").onclick = () =>
+        loadGroups(state.page + 1);
+
+      // ============================================================================
+      // SELECT GROUP → load detail
+      // ============================================================================
+      async function selectGroup(id) {
+        const g = state.groups.find((x) => x.id === id);
+        if (!g) return;
+        state.activeGroup = g;
+
+        // Highlight in list
+        document.querySelectorAll(".group-item").forEach((el) => {
+          el.classList.toggle("active", parseInt(el.dataset.id) === id);
+        });
+
+        renderDetail(g, null, true);
+
+        // Load similar
+        state.loadingSimilar = true;
+        try {
+          const sim = await api("GET", `/api/unify/similar/${id}`);
+          state.similarData = sim;
+          renderDetail(g, sim, false);
+        } catch (e) {
+          state.similarData = null;
+          renderDetail(g, null, false);
+        }
+        state.loadingSimilar = false;
+      }
+
+      // ============================================================================
+      // RENDER DETAIL PANEL
+      // ============================================================================
+      function renderDetail(g, sim, loading) {
+        const panel = document.getElementById("right-panel");
+
+        const headerHtml = `
+    <div class="detail-header">
+      <div class="dh-info">
+        <div class="dh-name">${g.name} <span style="color:var(--muted);font-size:12px">#${g.id}</span></div>
+        <div class="dh-tags">
+          ${tagHtml(g.brand, "brand")}
+          ${tagHtml(g.keyword, "kw")}
+          ${tagHtml(g.quantity, "qty")}
+          <span class="tag count">${g.products.length} товарів</span>
+        </div>
+      </div>
+      <div class="dh-actions">
+        <button class="btn btn-approve" onclick="approveGroup(${g.id})">✓ Готово</button>
+      </div>
+    </div>`;
+
+        // LEFT col: current products
+        const leftCol = `
+    <div class="detail-col">
+      <div class="col-header">
+        <span class="col-title">Товари групи</span>
+        <span class="col-count">${g.products.length}</span>
+      </div>
+      <div class="col-scroll">
+        ${
+          g.products.length === 0
+            ? '<div class="loading-row" style="color:var(--muted)">немає товарів</div>'
+            : g.products
+                .map((p) =>
+                  miniCardHtml(
+                    p,
+                    `<button class="btn btn-red btn-sm" onclick="removeProduct(${p.product_id}, ${g.id})" title="Відв'язати">✕</button>`,
+                  ),
+                )
+                .join("")
+        }
+      </div>
+    </div>`;
+
+        // RIGHT col: similar groups + unassigned products
+        let rightColContent = "";
+
+        if (loading) {
+          rightColContent =
+            '<div class="loading-row"><div class="spinner"></div> пошук схожих…</div>';
+        } else {
+          rightColContent = buildSimilarContent(g, sim);
+        }
+
+        const rightCol = `
+    <div class="detail-col" style="display:flex;flex-direction:column;overflow:hidden;">
+      <div class="col-header">
+        <span class="col-title">Схожі / для додавання</span>
+        ${loading ? '<div class="spinner"></div>' : ""}
+      </div>
+      <div class="search-bar">
+        <input type="text" id="right-search-input" placeholder="пошук товарів…" autocomplete="off" />
+        <button class="btn btn-sm btn-primary" onclick="doRightSearch(${g.id})">🔍</button>
+      </div>
+      <div class="col-scroll" id="right-col-scroll">${rightColContent}</div>
+    </div>`;
+
+        panel.innerHTML =
+          headerHtml + `<div class="detail-body">${leftCol}${rightCol}</div>`;
+      }
+
+      // ============================================================================
+      // ACTIONS
+      // ============================================================================
+
+      async function approveGroup(id) {
+        try {
+          await api("POST", `/api/unify/approve/${id}`);
+          toast(`Групу #${id} відмічено як готову ✓`);
+          // Remove from list
+          state.groups = state.groups.filter((g) => g.id !== id);
+          state.activeGroup = null;
+          document.getElementById("right-panel").innerHTML = `
+      <div class="empty-state"><div class="icon">✓</div><p>Оберіть групу</p></div>`;
+          document.getElementById("total-count").textContent =
+            parseInt(document.getElementById("total-count").textContent) - 1;
+          renderGroupList();
+        } catch (e) {
+          toast("Помилка: " + e.message, "error");
+        }
+      }
+
+      async function addProduct(unifiedId, productId) {
+        try {
+          const data = await api("POST", "/api/unify/add-product", {
+            unified_id: unifiedId,
+            product_id: productId,
+          });
+          toast("Товар додано до групи");
+          if (data.group) {
+            // Update active group
+            state.activeGroup = data.group;
+            updateGroupInList(data.group);
+            // Re-render with current similar data but remove added product from right
+            if (state.similarData) {
+              state.similarData.similar_products = (
+                state.similarData.similar_products || []
+              ).filter((p) => p.product_id !== productId);
+            }
+            renderDetail(data.group, state.similarData, false);
+          }
+        } catch (e) {
+          toast("Помилка: " + e.message, "error");
+        }
+      }
+
+      async function mergeGroup(targetId, sourceId) {
+        if (
+          !confirm(
+            `Злити групу #${sourceId} → #${targetId}?\nВсі товари з #${sourceId} перейдуть до #${targetId}, а група #${sourceId} буде видалена.`,
+          )
+        )
+          return;
+        try {
+          const data = await api("POST", "/api/unify/merge", {
+            target_id: targetId,
+            source_id: sourceId,
+          });
+          toast(`Групи злито → #${targetId}`);
+          // Remove source from list
+          state.groups = state.groups.filter((g) => g.id !== sourceId);
+          if (data.group) {
+            state.activeGroup = data.group;
+            updateGroupInList(data.group);
+            if (state.similarData) {
+              state.similarData.similar_groups = (
+                state.similarData.similar_groups || []
+              ).filter((g) => g.id !== sourceId);
+            }
+            renderDetail(data.group, state.similarData, false);
+          }
+          renderGroupList();
+        } catch (e) {
+          toast("Помилка: " + e.message, "error");
+        }
+      }
+
+      async function removeProduct(productId, unifiedId) {
+        try {
+          const data = await api(
+            "DELETE",
+            `/api/unify/product/${productId}/from/${unifiedId}`,
+          );
+          // Group might be deleted if no products remain
+          if (!data.group) {
+            toast(`Продукт видалено. Група #${unifiedId} видалена (порожня)`);
+            state.groups = state.groups.filter((g) => g.id !== unifiedId);
+            state.activeGroup = null;
+            document.getElementById("right-panel").innerHTML =
+              '<div class="empty-state"><div class="icon">⬡</div><p>Оберіть групу</p></div>';
+            document.getElementById("total-count").textContent =
+              parseInt(document.getElementById("total-count").textContent) - 1;
+            renderGroupList();
+          } else {
+            toast("Товар відв'язано від групи");
+            state.activeGroup = data.group;
+            updateGroupInList(data.group);
+            renderDetail(data.group, state.similarData, false);
+          }
+        } catch (e) {
+          toast("Помилка: " + e.message, "error");
+        }
+      }
+
+      function updateGroupInList(g) {
+        const idx = state.groups.findIndex((x) => x.id === g.id);
+        if (idx !== -1) state.groups[idx] = g;
+        renderGroupList();
+      }
+
+      // ============================================================================
+      // RIGHT PANEL SEARCH
+      // ============================================================================
+      async function doRightSearch(targetGroupId) {
+        const input = document.getElementById("right-search-input");
+        if (!input) return;
+        const q = input.value.trim();
+        const scroll = document.getElementById("right-col-scroll");
+        if (!scroll) return;
+
+        if (!q) {
+          if (state.activeGroup)
+            scroll.innerHTML = buildSimilarContent(
+              state.activeGroup,
+              state.similarData,
+            );
+          return;
+        }
+
+        scroll.innerHTML =
+          '<div class="loading-row"><div class="spinner"></div> пошук…</div>';
+
+        try {
+          const res = await fetch(`/search?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          const products = data.products || [];
+
+          if (products.length === 0) {
+            scroll.innerHTML =
+              '<div style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:16px 8px">Нічого не знайдено</div>';
+            return;
+          }
+
+          // /search returns unified groups: {id, name, img, priceMin, priceMax}
+          // Show as expandable group cards — but we need product details, so fetch on expand
+          const html = products
+            .map((p) =>
+              groupCardHtml(
+                { id: p.id, name: p.name, product_count: "?" },
+                targetGroupId,
+                /* preloaded products */ null,
+              ),
+            )
+            .join("");
+
+          scroll.innerHTML = `<div class="section-sep">Результати пошуку (${products.length})</div>${html}`;
+        } catch (err) {
+          scroll.innerHTML =
+            '<div style="color:var(--red);font-family:var(--mono);font-size:11px;padding:16px 8px">Помилка пошуку</div>';
+          console.error(err);
+        }
+      }
+
+      // Enter key triggers search
+      document.addEventListener("keydown", (e) => {
+        if (
+          e.key === "Enter" &&
+          document.activeElement?.id === "right-search-input"
+        ) {
+          if (state.activeGroup) doRightSearch(state.activeGroup.id);
+        }
+      });
+
+      // ============================================================================
+      // CARD BUILDERS
+      // ============================================================================
+
+      // Mini card: image, name, shop icon + name, price — plus an action button
+      function miniCardHtml(p, actionBtn) {
+        return `
+          <div class="mini-card">
+            <img class="mc-img" src="${p.img || p.product_img || "/static/placeholder.png"}"
+                 onerror="this.src='/static/placeholder.png'" alt="" />
+            <div class="mc-body">
+              <div class="mc-name">${p.name || p.product_name || ""}</div>
+              <div class="mc-bottom">
+                ${p.shop_icon || p.shopIcon ? `<img class="mc-shop" src="${p.shop_icon || p.shopIcon}" onerror="this.style.display='none'" />` : ""}
+                <span class="mc-shop-name">${p.shop_name || p.shopName || ""}</span>
+                <span class="mc-price">${p.price ? p.price + " ₴" : p.priceMin != null ? p.priceMin + " ₴" : ""}</span>
+              </div>
+            </div>
+            <div class="mc-action">${actionBtn}</div>
+          </div>`;
+      }
+
+      // Expandable group card: collapsed = name + count + merge btn
+      //                        expanded = list of mini-cards per product
+      function groupCardHtml(sg, targetGroupId, products) {
+        const uid = `gc-${sg.id}-${targetGroupId}`;
+        const productListHtml = products
+          ? products
+              .map((p) =>
+                miniCardHtml(
+                  p,
+                  `<button class="btn btn-green btn-sm" onclick="addProduct(${targetGroupId},${p.product_id})" title="Додати">＋</button>`,
+                ),
+              )
+              .join("")
+          : `<div class="loading-row" id="${uid}-loading"><div class="spinner"></div></div>`;
+
+        return `
+          <div class="group-card" id="${uid}">
+            <div class="gc-summary" onclick="toggleGroupCard('${uid}', ${sg.id}, ${targetGroupId})">
+              <span class="gc-expand-arrow">▶</span>
+              <span class="gc-name">${sg.name} <span style="color:var(--muted);font-size:10px">#${sg.id}</span></span>
+              <span class="gc-count">${sg.product_count ?? sg.productCount ?? "?"}</span>
+              <button class="btn btn-orange btn-sm gc-merge-btn"
+                onclick="event.stopPropagation(); mergeGroup(${targetGroupId}, ${sg.id})">⊕ Злити</button>
+            </div>
+            <div class="gc-product-list" id="${uid}-list">${productListHtml}</div>
+          </div>`;
+      }
+
+      // Toggle expand/collapse; lazy-load products on first open
+      async function toggleGroupCard(uid, groupId, targetGroupId) {
+        const card = document.getElementById(uid);
+        if (!card) return;
+        const wasExpanded = card.classList.contains("expanded");
+        card.classList.toggle("expanded", !wasExpanded);
+
+        if (!wasExpanded) {
+          // Lazy load products if not yet fetched
+          const list = document.getElementById(`${uid}-list`);
+          if (list && list.querySelector(`#${uid}-loading`)) {
+            try {
+              const data = await api("GET", `/api/unify/group/${groupId}`);
+              const products = (data.group && data.group.products) || [];
+              if (products.length === 0) {
+                list.innerHTML =
+                  '<div style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:8px">немає товарів</div>';
+              } else {
+                list.innerHTML = products
+                  .map((p) =>
+                    miniCardHtml(
+                      p,
+                      `<button class="btn btn-green btn-sm" onclick="addProduct(${targetGroupId},${p.product_id})" title="Додати">＋</button>`,
+                    ),
+                  )
+                  .join("");
+              }
+            } catch (e) {
+              list.innerHTML =
+                '<div style="color:var(--red);font-family:var(--mono);font-size:11px;padding:8px">помилка</div>';
+            }
+          }
+        }
+      }
+
+      function buildSimilarContent(g, sim) {
+        if (!sim)
+          return '<div class="loading-row" style="color:var(--red)">помилка завантаження</div>';
+        const groups = sim.similar_groups || [];
+        const products = sim.similar_products || [];
+
+        const groupsHtml =
+          groups.length === 0
+            ? '<div style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:8px 4px">Схожих груп не знайдено</div>'
+            : groups.map((sg) => groupCardHtml(sg, g.id, null)).join("");
+
+        const productsHtml =
+          products.length === 0
+            ? '<div style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:8px 4px">Схожих товарів не знайдено</div>'
+            : products
+                .map((p) =>
+                  miniCardHtml(
+                    p,
+                    `<button class="btn btn-green btn-sm" onclick="addProduct(${g.id},${p.product_id})" title="Додати">＋</button>`,
+                  ),
+                )
+                .join("");
+
+        return `
+          <div class="section-sep">Схожі групи (${groups.length})</div>
+          ${groupsHtml}
+          <div class="section-sep">Схожі товари без групи (${products.length})</div>
+          ${productsHtml}`;
+      }
+
+      // selectGroupById — loads a group that may not be in state.groups (from search results)
+      async function selectGroupById(id) {
+        // Try state first
+        const inState = state.groups.find((x) => x.id === id);
+        if (inState) {
+          selectGroup(id);
+          return;
+        }
+        // Fetch full group from API
+        try {
+          const data = await api("GET", `/api/unify/group/${id}`);
+          if (!data.group) {
+            toast("Групу не знайдено", "error");
+            return;
+          }
+          const g = data.group;
+          // Push into state so selectGroup works normally
+          state.groups.push(g);
+          selectGroup(id);
+        } catch (e) {
+          toast("Помилка завантаження групи: " + e.message, "error");
+        }
+      }
+
+      // ============================================================================
+      // INIT
+      // ============================================================================
+      loadGroups(1);
+    </script>
+  </body>
+</html>

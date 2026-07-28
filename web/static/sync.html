@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sync Pipeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0f0f11;
+        --surface: #17171b;
+        --surface2: #1e1e24;
+        --border: #2a2a33;
+        --accent: #5b8cff;
+        --green: #3ecf8e;
+        --red: #ff5757;
+        --orange: #ff9f43;
+        --muted: #5a5a72;
+        --text: #e8e8f0;
+        --text2: #9898b8;
+        --mono: "IBM Plex Mono", monospace;
+        --sans: "IBM Plex Sans", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .topbar h1 {
+        font-family: var(--mono);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .topbar a {
+        color: var(--text2);
+        text-decoration: none;
+        font-size: 13px;
+      }
+
+      .topbar a:hover {
+        color: var(--text);
+      }
+
+      .content {
+        display: flex;
+        flex: 1;
+        gap: 24px;
+        padding: 24px;
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .panel-left {
+        width: 340px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .panel-right {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .step-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .step-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .step-header:hover {
+        background: var(--surface2);
+      }
+
+      .step-check {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .step-label {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 500;
+        flex: 1;
+      }
+
+      .step-badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-family: var(--mono);
+      }
+
+      .badge-ok {
+        background: rgba(62, 207, 142, 0.15);
+        color: var(--green);
+      }
+
+      .badge-run {
+        background: rgba(91, 140, 255, 0.15);
+        color: var(--accent);
+      }
+
+      .badge-err {
+        background: rgba(255, 87, 87, 0.15);
+        color: var(--red);
+      }
+
+      .step-body {
+        padding: 0 16px 12px 44px;
+      }
+
+      .shop-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+      }
+
+      .shop-row input {
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .shop-row label {
+        font-size: 13px;
+        color: var(--text2);
+        cursor: pointer;
+      }
+
+      .btn-run {
+        margin-top: 8px;
+        width: 100%;
+        padding: 12px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+
+      .btn-run:hover {
+        opacity: 0.85;
+      }
+
+      .btn-run:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .log-box {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        min-height: 400px;
+      }
+
+      .log-header {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--text2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .log-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-all;
+        color: var(--text2);
+      }
+
+      .log-content .log-info {
+        color: var(--text2);
+      }
+
+      .log-content .log-ok {
+        color: var(--green);
+      }
+
+      .log-content .log-err {
+        color: var(--red);
+      }
+
+      .log-content .log-warn {
+        color: var(--orange);
+      }
+
+      .log-content .log-step {
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      .timer {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <h1>sync pipeline</h1>
+      <a href="/">← каталог</a>
+      <a href="/unify">уніфікація</a>
+    </div>
+
+    <div class="content">
+      <div class="panel-left">
+        <div class="step-card" id="step-scrape">
+          <div class="step-header" onclick="toggleStep('scrape')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-scrape"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Scrape</span>
+            <span class="step-badge" id="badge-scrape"></span>
+          </div>
+          <div class="step-body" id="body-scrape"></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-header" onclick="toggleStep('normalize')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-normalize"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Normalize Categories</span>
+            <span class="step-badge" id="badge-normalize"></span>
+          </div>
+        </div>
+
+        <div class="step-card" style="border-color: var(--red)">
+          <div class="step-header" onclick="toggleStep('reset')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-reset"
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label" style="color: var(--red)">Reset Unified</span>
+            <span class="step-badge" id="badge-reset"></span>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-header" onclick="toggleStep('unify')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-unify"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Unify Products</span>
+            <span class="step-badge" id="badge-unify"></span>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-header" onclick="toggleStep('specs')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-specs"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Extract Specs (AI)</span>
+            <span class="step-badge" id="badge-specs"></span>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-header" onclick="toggleStep('embeddings')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-embeddings"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Generate Embeddings</span>
+            <span class="step-badge" id="badge-embeddings"></span>
+          </div>
+        </div>
+
+        <button class="btn-run" id="btn-run" onclick="runSync()">
+          Run selected
+        </button>
+      </div>
+
+      <div class="panel-right">
+        <div class="log-box">
+          <div class="log-header">
+            <span>output</span>
+            <span class="timer" id="timer"></span>
+          </div>
+          <div class="log-content" id="log"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const shops = [{{ range .shops }}"{{ . }}",{{ end }}];
+      const logEl = document.getElementById("log");
+      let running = false;
+      let timerInterval = null;
+
+      function initShops() {
+        const body = document.getElementById("body-scrape");
+        if (!shops || shops.length === 0) {
+          body.innerHTML =
+            '<span style="color:var(--muted);font-size:12px">no shops registered</span>';
+          return;
+        }
+        body.innerHTML = shops
+          .map(
+            (s) => `
+          <div class="shop-row">
+            <input type="checkbox" id="shop-${s}" checked />
+            <label for="shop-${s}">${s}</label>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      function toggleStep(name) {
+        const cb = document.getElementById("check-" + name);
+        cb.checked = !cb.checked;
+      }
+
+      function getConfig() {
+        const cfg = { steps: [], shops: [] };
+        if (document.getElementById("check-scrape").checked) {
+          cfg.steps.push("scrape");
+          shops.forEach((s) => {
+            const cb = document.getElementById("shop-" + s);
+            if (cb && cb.checked) cfg.shops.push(s);
+          });
+        }
+        if (document.getElementById("check-normalize").checked)
+          cfg.steps.push("normalize");
+        if (document.getElementById("check-reset").checked)
+          cfg.steps.push("reset");
+        if (document.getElementById("check-unify").checked)
+          cfg.steps.push("unify");
+        if (document.getElementById("check-specs").checked)
+          cfg.steps.push("specs");
+        if (document.getElementById("check-embeddings").checked)
+          cfg.steps.push("embeddings");
+        return cfg;
+      }
+
+      function setBadge(step, cls, text) {
+        const el = document.getElementById("badge-" + step);
+        if (!el) return;
+        el.className = "step-badge badge-" + cls;
+        el.textContent = text;
+      }
+
+      function clearBadges() {
+        ["scrape", "normalize", "reset", "unify", "specs", "embeddings"].forEach((s) => {
+          const el = document.getElementById("badge-" + s);
+          if (el) {
+            el.className = "step-badge";
+            el.textContent = "";
+          }
+        });
+      }
+
+      function appendLog(text, cls) {
+        const line = document.createElement("div");
+        line.className = cls || "log-info";
+        line.textContent = text;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function startTimer() {
+        const start = Date.now();
+        const el = document.getElementById("timer");
+        timerInterval = setInterval(() => {
+          const s = Math.floor((Date.now() - start) / 1000);
+          const m = Math.floor(s / 60);
+          const sec = s % 60;
+          el.textContent =
+            m > 0
+              ? `${m}m ${sec.toString().padStart(2, "0")}s`
+              : `${sec}s`;
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+      }
+
+      function setRunning(v) {
+        running = v;
+        document.getElementById("btn-run").disabled = v;
+        document.getElementById("btn-run").textContent = v
+          ? "Running…"
+          : "Run selected";
+      }
+
+      function runSync() {
+        if (running) return;
+        const cfg = getConfig();
+        if (cfg.steps.length === 0) {
+          appendLog("Nothing selected", "log-warn");
+          return;
+        }
+
+        logEl.innerHTML = "";
+        clearBadges();
+        setRunning(true);
+        startTimer();
+
+        cfg.steps.forEach((s) => setBadge(s, "run", "…"));
+
+        const params = new URLSearchParams();
+        cfg.steps.forEach((s) => params.append("steps", s));
+        cfg.shops.forEach((s) => params.append("shops", s));
+
+        const evtSource = new EventSource(
+          "/api/sync?" + params.toString()
+        );
+
+        evtSource.onmessage = function (e) {
+          const d = JSON.parse(e.data);
+          if (d.type === "log") {
+            let cls = "log-info";
+            if (d.text.includes("error") || d.text.includes("Error"))
+              cls = "log-err";
+            else if (d.text.includes("done") || d.text.includes("finished"))
+              cls = "log-ok";
+            else if (d.text.startsWith("──"))
+              cls = "log-step";
+            appendLog(d.text, cls);
+          } else if (d.type === "step_done") {
+            setBadge(d.step, "ok", "done");
+          } else if (d.type === "step_error") {
+            setBadge(d.step, "err", "error");
+          } else if (d.type === "done") {
+            appendLog("✓ All done in " + d.duration, "log-ok");
+            evtSource.close();
+            stopTimer();
+            setRunning(false);
+          }
+        };
+
+        evtSource.onerror = function () {
+          evtSource.close();
+          stopTimer();
+          setRunning(false);
+          appendLog("Connection lost", "log-err");
+        };
+      }
+
+      initShops();
+    </script>
+  </body>
+</html>

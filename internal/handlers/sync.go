@@ -1,0 +1,157 @@
+package handlers
+
+import (
+	"ICFinder/db"
+	"ICFinder/internal"
+	"ICFinder/internal/markets"
+	"ICFinder/internal/upsert"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+type sseWriter struct {
+	w  io.Writer
+	fl http.Flusher
+}
+
+func (s *sseWriter) send(v interface{}) {
+	data, _ := json.Marshal(v)
+	fmt.Fprintf(s.w, "data: %s\n\n", data)
+	s.fl.Flush()
+}
+
+func (s *sseWriter) log(text string) {
+	log.Println(text)
+	s.send(gin.H{"type": "log", "text": text})
+}
+
+func (s *sseWriter) stepDone(step string) {
+	s.send(gin.H{"type": "step_done", "step": step})
+}
+
+func (s *sseWriter) stepError(step string) {
+	s.send(gin.H{"type": "step_error", "step": step})
+}
+
+func SyncHandler(onDone func()) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		steps := c.QueryArray("steps")
+		selectedShops := c.QueryArray("shops")
+
+		if len(steps) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "no steps selected"})
+			return
+		}
+
+		stepSet := map[string]bool{}
+		for _, s := range steps {
+			stepSet[s] = true
+		}
+		shopSet := map[string]bool{}
+		for _, s := range selectedShops {
+			shopSet[s] = true
+		}
+
+		c.Writer.Header().Set("Content-Type", "text/event-stream")
+		c.Writer.Header().Set("Cache-Control", "no-cache")
+		c.Writer.Header().Set("Connection", "keep-alive")
+		c.Writer.Header().Set("X-Accel-Buffering", "no")
+
+		sse := &sseWriter{w: c.Writer, fl: c.Writer.(http.Flusher)}
+		startTime := time.Now()
+
+		if stepSet["scrape"] {
+			sse.log("── Scrape ──")
+			scraperNames := internal.RegistryOrder
+			if len(shopSet) > 0 {
+				var filtered []string
+				for _, name := range scraperNames {
+					if shopSet[name] {
+						filtered = append(filtered, name)
+					}
+				}
+				scraperNames = filtered
+			}
+
+			for _, name := range scraperNames {
+				sse.log(fmt.Sprintf("Starting scraper: %s", name))
+				scraper := markets.Registry[name]
+				categories, products := scraper.ScrapAll()
+				sse.log(fmt.Sprintf("%s: %d categories, %d products", name, len(categories), len(products)))
+				if len(products) > 0 {
+					sse.log(fmt.Sprintf("Upserting %s…", name))
+					upsert.UpsertAll(name, categories, products)
+					sse.log(fmt.Sprintf("%s upsert done", name))
+				}
+			}
+			sse.stepDone("scrape")
+		}
+
+		if stepSet["normalize"] {
+			sse.log("── Normalize Categories ──")
+			if err := db.NormalizeCategories(); err != nil {
+				sse.log(fmt.Sprintf("NormalizeCategories error: %v", err))
+				sse.stepError("normalize")
+			} else {
+				sse.log("NormalizeCategories done")
+				sse.stepDone("normalize")
+			}
+		}
+
+		if stepSet["reset"] {
+			sse.log("── Reset Unified Data ──")
+			if err := ResetUnified(sse); err != nil {
+				sse.log(fmt.Sprintf("Reset error: %v", err))
+				sse.stepError("reset")
+			} else {
+				sse.stepDone("reset")
+			}
+		}
+
+		if stepSet["unify"] {
+			sse.log("── Unify Products ──")
+			stats, err := RunUnifier(sse)
+			if err != nil {
+				sse.log(fmt.Sprintf("Unifier error: %v", err))
+				sse.stepError("unify")
+			} else {
+				sse.log(fmt.Sprintf("Unifier done: %d new groups, %d products mapped, %d specs merged", stats.GroupsCreated, stats.ProductsMapped, stats.SpecsMerged))
+				sse.stepDone("unify")
+			}
+		}
+
+		if stepSet["specs"] {
+			sse.log("── Extract Specs (AI) ──")
+			n, err := ExtractSpecsAI(sse)
+			if err != nil {
+				sse.log(fmt.Sprintf("Specs extraction error: %v", err))
+				sse.stepError("specs")
+			} else {
+				sse.log(fmt.Sprintf("Specs extraction done: %d processed", n))
+				sse.stepDone("specs")
+			}
+		}
+
+		if stepSet["embeddings"] {
+			sse.log("── Generate Embeddings ──")
+			if err := db.GenerateEmbeddings(); err != nil {
+				sse.log(fmt.Sprintf("Embeddings error: %v", err))
+				sse.stepError("embeddings")
+			} else {
+				sse.log("Embeddings done")
+				sse.stepDone("embeddings")
+			}
+		}
+
+		elapsed := time.Since(startTime)
+		log.Printf("Sync pipeline done in %s", elapsed)
+		onDone()
+		sse.send(gin.H{"type": "done", "duration": elapsed.String()})
+	}
+}

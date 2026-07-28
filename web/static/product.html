@@ -1,0 +1,296 @@
+<!-- Was vibecoded but then changed quite bit to be more casual to work with in future -->
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ .unifiedName }}</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Roboto", sans-serif;
+        background: #ffffff;
+        margin-left: 10px;
+        padding-right: 10px;
+      }
+      .back-link {
+        display: inline-block;
+        font-size: 32px;
+        color: #111;
+        text-decoration: none;
+        margin-bottom: 2%;
+      }
+
+      /* ── Hero block ── */
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        background: #fafafa;
+        border: 1px solid #e8e8e8;
+        border-radius: 16px;
+        padding: 28px 32px;
+        margin-bottom: 32px;
+        max-width: 1920px;
+      }
+      .hero img {
+        max-width: 300px;
+        max-height: 300px;
+        object-fit: contain;
+        flex-shrink: 0;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #e8e8e8;
+        padding: 8px;
+      }
+      .hero-info {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .hero-info h1 {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #111;
+      }
+      .hero-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .hero-price-label {
+        font-size: 22px;
+        color: #888;
+      }
+
+      .hero-price-dash {
+        font-size: 22px;
+        color: #bbb;
+      }
+      .hero-price {
+        font-size: 32px;
+        font-weight: 600;
+        color: #2c8a3e;
+      }
+      .hero-count {
+        font-size: 14px;
+        color: #888;
+      }
+      .unify-badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 6px;
+        letter-spacing: 0.03em;
+      }
+      .unify-none {
+        background: #f0f0f0;
+        color: #888;
+        border: 1px solid #ddd;
+      }
+      .unify-pending {
+        background: #fff3e0;
+        color: #e67e22;
+        border: 1px solid #f5c77e;
+      }
+      .unify-approved {
+        background: #e8f8ef;
+        color: #27ae60;
+        border: 1px solid #a3d9b1;
+      }
+
+      /* ── Variants section ── */
+      .section-box {
+        display: flex;
+        justify-content: center;
+      }
+      .section-label {
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: #111;
+        margin-bottom: 14px;
+        max-width: 1200px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 16px;
+        max-width: 1200px;
+      }
+      .variant-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transition: box-shadow 0.15s;
+      }
+      .variant-card:hover {
+        box-shadow: 0 0 14px rgba(0, 0, 0, 0.18);
+      }
+      .shop-icon {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 67px !important;
+        height: 67px !important;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #e8e8e8;
+        background: #fff;
+      }
+      .variant-card > img:not(.shop-icon) {
+        border-radius: 12px 12px 0 0;
+        width: 100%;
+        height: 240px;
+        object-fit: contain;
+        background: #fafafa;
+        padding: 8px;
+      }
+      .card-body {
+        padding: 10px 12px 14px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .card-body .variant-name {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        color: #333;
+        flex: 1;
+      }
+      .card-body .price {
+        font-size: 18px;
+        font-weight: 700;
+        color: #2c8a3e;
+        margin-top: 6px;
+      }
+      .card-body .oldprice {
+        font-size: 13px;
+        color: #aaa;
+        text-decoration: line-through;
+      }
+      .card-body .out-of-stock {
+        font-size: 14px;
+        font-weight: 600;
+        color: #c0392b;
+        margin-top: 6px;
+      }
+      .variant-card.disabled {
+        opacity: 0.55;
+        filter: grayscale(70%);
+      }
+      .empty {
+        text-align: center;
+        color: #888;
+        margin-top: 60px;
+        font-size: 18px;
+      }
+      @media (max-width: 768px) {
+        .hero {
+          flex-direction: column;
+          align-items: flex-start;
+          padding: 16px;
+          gap: 16px;
+        }
+
+        .hero img {
+          width: 100%;
+          max-width: 100%;
+          height: auto;
+        }
+
+        .hero-info h1 {
+          font-size: 20px;
+        }
+
+        .hero-price {
+          font-size: 24px;
+        }
+
+        .hero-price-label,
+        .hero-price-dash {
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="back-link" href="/">На головну</a>
+    {{ if .variants }}
+
+    <div class="hero">
+      <img src="{{ .heroImg }}" alt="{{ .unifiedName }}" />
+      <div class="hero-info">
+        <h1>{{ .unifiedName }}</h1>
+        {{ if eq .unifyStatus "none" }}
+        <span class="unify-badge unify-none">Не уніфіковано</span>
+        {{ else if eq .unifyStatus "pending" }}
+        <span class="unify-badge unify-pending">Уніфіковано (очікує перевірки)</span>
+        {{ else if eq .unifyStatus "approved" }}
+        <span class="unify-badge unify-approved">Уніфіковано</span>
+        {{ end }}
+        {{ if gt .inStockCount 0 }}
+        <div class="hero-price-row">
+          <span class="hero-price-label">Від</span>
+          <span class="hero-price">{{ .minPrice }} ₴</span>
+          {{ if ne .minPrice .maxPrice }}
+          <span class="hero-price-dash">до</span>
+          <span class="hero-price">{{ .maxPrice }} ₴</span>
+          {{ end }}
+        </div>
+        <span class="hero-count">У продажу в {{ .inStockCount }} маркетах</span>
+        {{ else }}
+        <div class="hero-price-row">
+          <span class="hero-price-label" style="color:#c0392b;">Немає в наявності</span>
+        </div>
+        <span class="hero-count">Знайдено у {{ len .variants }} маркетах (наразі немає)</span>
+        {{ end }}
+      </div>
+    </div>
+
+    <div class="section-box"><p class="section-label">Перелік товарів</p></div>
+    <div class="grid">
+      {{ range .variants }}
+      <div class="variant-card{{ if not .InStock }} disabled{{ end }}" {{ if .ProductUrl }}onclick="window.open('{{ .ProductUrl }}', '_blank')" style="cursor: pointer;"{{ end }}>
+        {{ if .ShopIcon }}
+        <img class="shop-icon" src="{{ .ShopIcon }}" alt="shop" />
+        {{ end }}
+        <img src="{{ .Img }}" alt="{{ .Name }}" />
+        <div class="card-body">
+          <p class="variant-name">{{ .Name }}</p>
+          {{ if .InStock }}
+            {{ if .NewPrice }}
+              {{if .OldPrice}}
+              <p class="oldprice">{{ .OldPrice }} ₴</p>
+              <p class="price">{{ .NewPrice }} ₴</p>
+              {{else}}
+              <p class="price">{{ .NewPrice }} ₴</p>
+              {{end}}
+            {{ else }}
+            <p class="out-of-stock">Немає в наявності</p>
+            {{ end }}
+          {{ else }}
+          <p class="out-of-stock">Немає в наявності</p>
+          {{ end }}
+        </div>
+      </div>
+      {{ end }}
+    </div>
+
+    {{ else }}
+    <p class="empty">Товари не знайдено</p>
+    {{ end }}
+  </body>
+</html>

@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy   # wait until DB passes healthcheck
+
+  db:
+    image: pgvector/pgvector:pg15   # ← replaces postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: icfinder
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d icfinder"]
+      interval: 3s
+      timeout: 5s
+      retries: 10

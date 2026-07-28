@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Basic HTML Structure</title>
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/js/script.js"></script>
+  </head>
+  <body>
+    <!-- Catalog sidebar -->
+    <button id="catalog-toggle" class="catalog-toggle" type="button" aria-label="Каталог">
+      <span class="catalog-toggle-icon">☰</span>
+      <span class="catalog-toggle-label">Каталог</span>
+    </button>
+
+    <aside id="catalog-sidebar" class="catalog-sidebar" aria-hidden="true">
+      <div class="catalog-sidebar-header">
+        <span class="catalog-sidebar-title">Каталог</span>
+        <button id="catalog-sidebar-close" class="catalog-sidebar-close" type="button" aria-label="Закрити">✕</button>
+      </div>
+      <ul id="catalog-list" class="catalog-list">
+        <li class="catalog-loading">Завантаження…</li>
+      </ul>
+    </aside>
+    <div id="catalog-backdrop" class="catalog-backdrop" hidden></div>
+
+    <div class="container">
+      <div class="title">
+        <h1>Welcome to Bench co. project</h1>
+      </div>
+
+      <div class="search">
+        <form action="/search" method="get" class="search_field">
+          <input
+            type="search"
+            id="search-box"
+            name="q"
+            placeholder="   Search..."
+          />
+        </form>
+      </div>
+
+      <div id="shops-filter" class="shops-filter">
+        {{ range .shops }}
+        <label class="shop-checkbox">
+          <input type="checkbox" value="{{ . }}" />
+          <span>{{ . }}</span>
+        </label>
+        {{ end }}
+      </div>
+
+      <div class="cart-actions">
+        <button id="check-cart" class="check-cart">Переглянути список</button>
+        <button id="clear-cart" class="clear-cart">Очистити список</button>
+      </div>
+
+      <div id="cart-output" class="cart-grid" style="display: none"></div>
+
+      <div id="cart-total-bar" class="cart-total-bar" style="display: none">
+        <div class="cart-total-inner">
+          <span class="cart-total-label">Загальна сума:</span>
+          <span id="cart-total-value" class="cart-total-value">—</span>
+        </div>
+        <p id="cart-total-note" class="cart-total-note"></p>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="popup">
+        <h6 id="hint" class="search_hint">
+          Напишіть який продукт ви бажаєте знайти!
+        </h6>
+        <div id="results" class="results-grid"></div>
+      </div>
+    </div>
+  </body>
+</html>

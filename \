@@ -1,0 +1,15 @@
+[Unit]
+Description=Ollama Service
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/home/d1masik43/android-ndk-r26d/toolchains/llvm/prebuilt/linux-x86_64/bin:/home/d1masik43/bin:/home/d1masik43/bin:/home/d1masik43/bin:/home/d1masik43/.sdkman/candidates/java/current/bin:/home/d1masik43/.cargo/bin:/home/d1masik43/.local/bin:/home/d1masik43/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games:/snap/bin:/home/d1masik43/.dotnet/tools:/home/d1masik43/.local/bin:/home/d1masik43/.local/bin:/home/d1masik43/.local/bin"
+Environment="OLLAMA_NUM_PARALLEL=8"
+Environment="OLLAMA_MAX_LOADED_MODELS=4"
+[Install]
+WantedBy=default.target
