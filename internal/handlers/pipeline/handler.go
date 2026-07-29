@@ -1,4 +1,4 @@
-package handlers
+package pipeline
 
 import (
 	"ICFinder/db"
@@ -104,37 +104,15 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			}
 		}
 
-		if stepSet["reset"] {
-			sse.log("── Reset Unified Data ──")
-			if err := ResetUnified(sse); err != nil {
-				sse.log(fmt.Sprintf("Reset error: %v", err))
-				sse.stepError("reset")
-			} else {
-				sse.stepDone("reset")
-			}
-		}
-
 		if stepSet["unify"] {
 			sse.log("── Unify Products ──")
-			stats, err := RunUnifier(sse)
+			result, err := RunUnifier(sse)
 			if err != nil {
 				sse.log(fmt.Sprintf("Unifier error: %v", err))
 				sse.stepError("unify")
 			} else {
-				sse.log(fmt.Sprintf("Unifier done: %d new groups, %d products mapped, %d specs merged", stats.GroupsCreated, stats.ProductsMapped, stats.SpecsMerged))
+				sse.log(fmt.Sprintf("Unifier done: %d groups, %d products mapped", result.GroupsCreated, result.ProductsMapped))
 				sse.stepDone("unify")
-			}
-		}
-
-		if stepSet["specs"] {
-			sse.log("── Extract Specs (AI) ──")
-			n, err := ExtractSpecsAI(sse)
-			if err != nil {
-				sse.log(fmt.Sprintf("Specs extraction error: %v", err))
-				sse.stepError("specs")
-			} else {
-				sse.log(fmt.Sprintf("Specs extraction done: %d processed", n))
-				sse.stepDone("specs")
 			}
 		}
 

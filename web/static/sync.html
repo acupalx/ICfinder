@@ -295,19 +295,6 @@
           </div>
         </div>
 
-        <div class="step-card" style="border-color: var(--red)">
-          <div class="step-header" onclick="toggleStep('reset')">
-            <input
-              type="checkbox"
-              class="step-check"
-              id="check-reset"
-              onclick="event.stopPropagation()"
-            />
-            <span class="step-label" style="color: var(--red)">Reset Unified</span>
-            <span class="step-badge" id="badge-reset"></span>
-          </div>
-        </div>
-
         <div class="step-card">
           <div class="step-header" onclick="toggleStep('unify')">
             <input
@@ -319,20 +306,6 @@
             />
             <span class="step-label">Unify Products</span>
             <span class="step-badge" id="badge-unify"></span>
-          </div>
-        </div>
-
-        <div class="step-card">
-          <div class="step-header" onclick="toggleStep('specs')">
-            <input
-              type="checkbox"
-              class="step-check"
-              id="check-specs"
-              checked
-              onclick="event.stopPropagation()"
-            />
-            <span class="step-label">Extract Specs (AI)</span>
-            <span class="step-badge" id="badge-specs"></span>
           </div>
         </div>
 
@@ -407,12 +380,8 @@
         }
         if (document.getElementById("check-normalize").checked)
           cfg.steps.push("normalize");
-        if (document.getElementById("check-reset").checked)
-          cfg.steps.push("reset");
         if (document.getElementById("check-unify").checked)
           cfg.steps.push("unify");
-        if (document.getElementById("check-specs").checked)
-          cfg.steps.push("specs");
         if (document.getElementById("check-embeddings").checked)
           cfg.steps.push("embeddings");
         return cfg;
@@ -426,7 +395,7 @@
       }
 
       function clearBadges() {
-        ["scrape", "normalize", "reset", "unify", "specs", "embeddings"].forEach((s) => {
+        ["scrape", "normalize", "unify", "embeddings"].forEach((s) => {
           const el = document.getElementById("badge-" + s);
           if (el) {
             el.className = "step-badge";

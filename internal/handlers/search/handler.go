@@ -1,17 +1,19 @@
-package handlers
+package search
 
 import (
 	"ICFinder/db"
+	"ICFinder/internal/handlers"
 	"bytes"
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/gin-gonic/gin"
 	"io"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -19,43 +21,19 @@ const (
 	vectorDistanceThreshold      = 0.3
 	minResultsBeforeVectorSearch = 5
 	maxSearchResults             = 100
-	vectorWeight                 = 0.5
-	trigramWeight                = 0.5
 )
 
-var synonyms = map[string]string{}
-var stopWords = map[string]bool{}
-
-type Product struct {
-	ID       int      `json:"id"`
-	Name     string   `json:"name"`
-	Img      string   `json:"img"`
-	PriceMin *float64 `json:"priceMin"`
-	PriceMax *float64 `json:"priceMax"`
-}
-
-type Variant struct {
-	ID       int      `json:"id"`
-	Name     string   `json:"name"`
-	Img      string   `json:"img"`
-	OldPrice *float64 `json:"oldprice"`
-	NewPrice *float64 `json:"newprice"`
-	InStock  bool     `json:"inStock"`
-	ShopName string   `json:"shopName"`
-	ShopIcon string   `json:"shopicon"`
-}
-
-type OllamaEmbedRequest struct {
+type ollamaEmbedRequest struct {
 	Model  string `json:"model"`
 	Prompt string `json:"prompt"`
 }
 
-type OllamaEmbedResponse struct {
+type ollamaEmbedResponse struct {
 	Embedding []float64 `json:"embedding"`
 }
 
 func getQueryEmbedding(query string) ([]float64, error) {
-	reqBody, err := json.Marshal(OllamaEmbedRequest{
+	reqBody, err := json.Marshal(ollamaEmbedRequest{
 		Model:  "nomic-embed-text",
 		Prompt: query,
 	})
@@ -78,7 +56,7 @@ func getQueryEmbedding(query string) ([]float64, error) {
 		return nil, err
 	}
 
-	var embedResp OllamaEmbedResponse
+	var embedResp ollamaEmbedResponse
 	if err := json.Unmarshal(body, &embedResp); err != nil {
 		return nil, err
 	}
@@ -94,33 +72,12 @@ func floatArrayToStrings(arr []float64) []string {
 	return result
 }
 
-func preProcessQuery(q string) string {
-	q = strings.ToLower(q)
-	for k, v := range synonyms {
-		if strings.Contains(q, k) {
-			q = strings.ReplaceAll(q, k, v)
-		}
-	}
-	return q
-}
-
-func cleanStopWords(q string) string {
-	words := strings.Fields(strings.ToLower(q))
-	var clean []string
-	for _, w := range words {
-		if !stopWords[w] {
-			clean = append(clean, w)
-		}
-	}
-	return strings.Join(clean, " ")
-}
-
-func SearchHandler(c *gin.Context) {
+func Handler(c *gin.Context) {
 	query := strings.TrimSpace(c.Query("q"))
 	shopsQ := c.Query("shops")
 
 	if query == "" {
-		c.JSON(http.StatusOK, gin.H{"products": []Product{}})
+		c.JSON(http.StatusOK, gin.H{"products": []handlers.Product{}})
 		return
 	}
 
@@ -143,9 +100,8 @@ func SearchHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"products": products})
 }
 
-func doSearch(query string, selectedShops []string) ([]Product, error) {
-	enrichedQuery := preProcessQuery(query)
-	cleanQuery := cleanStopWords(enrichedQuery)
+func doSearch(query string, selectedShops []string) ([]handlers.Product, error) {
+	cleanQuery := strings.ToLower(query)
 
 	_, _ = db.DB.Exec(fmt.Sprintf("SET pg_trgm.similarity_threshold = %f", trigramSimilarityThreshold))
 
@@ -195,9 +151,9 @@ func doSearch(query string, selectedShops []string) ([]Product, error) {
 	}
 	defer rows.Close()
 
-	products := []Product{}
+	products := []handlers.Product{}
 	for rows.Next() {
-		var p Product
+		var p handlers.Product
 		var img sql.NullString
 		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
 			log.Println("Scan error:", err)
@@ -207,9 +163,8 @@ func doSearch(query string, selectedShops []string) ([]Product, error) {
 		products = append(products, p)
 	}
 
-	// Vector search fallback: if trigram returned too few results, use embeddings
 	if len(products) < minResultsBeforeVectorSearch {
-		vectorProducts, err := vectorSearch(cleanQuery, selectedShops, products)
+		vectorProducts, err := vectorSearch(cleanQuery, selectedShops)
 		if err != nil {
 			log.Printf("Vector search fallback error: %v", err)
 		} else if len(vectorProducts) > 0 {
@@ -229,7 +184,7 @@ func doSearch(query string, selectedShops []string) ([]Product, error) {
 	return products, nil
 }
 
-func vectorSearch(query string, selectedShops []string, _ []Product) ([]Product, error) {
+func vectorSearch(query string, selectedShops []string) ([]handlers.Product, error) {
 	embedding, err := getQueryEmbedding(query)
 	if err != nil {
 		return nil, fmt.Errorf("get query embedding: %w", err)
@@ -278,9 +233,9 @@ func vectorSearch(query string, selectedShops []string, _ []Product) ([]Product,
 	}
 	defer rows.Close()
 
-	var products []Product
+	var products []handlers.Product
 	for rows.Next() {
-		var p Product
+		var p handlers.Product
 		var img sql.NullString
 		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
 			continue

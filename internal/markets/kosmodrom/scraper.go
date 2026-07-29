@@ -2,14 +2,13 @@ package kosmodrom
 
 import (
 	"log"
-	"sync"
-	"sync/atomic"
+	"math/rand"
 	"time"
 
 	"ICFinder/internal"
 )
 
-const maxWorkers = 2
+const maxWorkers = 1
 
 type KosmodromScraper struct{}
 
@@ -37,53 +36,11 @@ func (s *KosmodromScraper) ScrapAll() ([]internal.ParsedCategory, []internal.Pro
 	}
 	log.Printf("Kosmodrom: found %d leaf categories", len(entries))
 
-	jobs := make(chan int, len(entries))
-	results := make(chan categoryResult, len(entries))
-	var wg sync.WaitGroup
-	var done int32
-
-	for w := 0; w < maxWorkers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			workerAPI := NewKosmodromAPI(30*time.Second, limiter)
-			for i := range jobs {
-				entry := entries[i]
-				products := scrapeCategory(workerAPI, entry)
-				n := atomic.AddInt32(&done, 1)
-				log.Printf("[%d/%d] %s — %d products", n, len(entries), entry.Path, len(products))
-
-				results <- categoryResult{
-					category: internal.ParsedCategory{
-						URL:        entry.Path,
-						Normalized: entry.Path,
-					},
-					products: products,
-				}
-			}
-		}()
-	}
-
-	for i := range entries {
-		jobs <- i
-	}
-	close(jobs)
-
-	go func() {
-		wg.Wait()
-		close(results)
-	}()
-
-	var allCategories []internal.ParsedCategory
-	var allProducts []internal.Product
-	for r := range results {
-		allCategories = append(allCategories, r.category)
-		allProducts = append(allProducts, r.products...)
-	}
+	categories, products := scrapWithBanDetection(api, entries)
 
 	log.Printf("Kosmodrom finished! Scraped %d products across %d categories",
-		len(allProducts), len(allCategories))
-	return allCategories, allProducts
+		len(products), len(categories))
+	return categories, products
 }
 
 func fetchCatalog(api *KosmodromAPI) []CatalogEntry {
@@ -118,10 +75,46 @@ func scrapeCategory(api *KosmodromAPI, entry CatalogEntry) []internal.Product {
 			break
 		}
 		page++
-		time.Sleep(1 * time.Second)
+		time.Sleep(time.Duration(800+rand.Intn(700)) * time.Millisecond)
 	}
 
 	return allProducts
+}
+
+const banPauseSeconds = 60
+
+func scrapWithBanDetection(api *KosmodromAPI, entries []CatalogEntry) ([]internal.ParsedCategory, []internal.Product) {
+	var allCategories []internal.ParsedCategory
+	var allProducts []internal.Product
+
+	emptyStreak := 0
+
+	for i, entry := range entries {
+		if emptyStreak >= 3 {
+			log.Printf("Kosmodrom: %d consecutive empty categories — likely banned, pausing %ds…", emptyStreak, banPauseSeconds)
+			time.Sleep(time.Duration(banPauseSeconds) * time.Second)
+			emptyStreak = 0
+		}
+
+		products := scrapeCategory(api, entry)
+		log.Printf("[%d/%d] %s — %d products", i+1, len(entries), entry.Path, len(products))
+
+		allCategories = append(allCategories, internal.ParsedCategory{
+			URL:        entry.Path,
+			Normalized: entry.Path,
+		})
+		allProducts = append(allProducts, products...)
+
+		if len(products) == 0 {
+			emptyStreak++
+		} else {
+			emptyStreak = 0
+		}
+
+		time.Sleep(time.Duration(2000+rand.Intn(2000)) * time.Millisecond)
+	}
+
+	return allCategories, allProducts
 }
 
 func scrapeCategoryPage(api *KosmodromAPI, url, categoryPath string) ([]internal.Product, int) {

@@ -4,10 +4,10 @@ import (
 	"ICFinder/db"
 	"ICFinder/internal"
 	"ICFinder/internal/markets"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 
 	"github.com/lib/pq"
 )
@@ -59,7 +59,6 @@ func UpsertCategories(shopID int, categories []internal.ParsedCategory) map[stri
 			log.Printf("UpsertCategories error (%s): %v", urlKey, err)
 			continue
 		}
-		log.Printf("Inserted/updated category: %s", displayName)
 
 		catIDs[urlKey] = categoryID
 	}
@@ -67,33 +66,70 @@ func UpsertCategories(shopID int, categories []internal.ParsedCategory) map[stri
 	return catIDs
 }
 
-func GetNextProductID() (int, error) {
-	var nextID int
-	err := db.DB.QueryRow(`
-		SELECT COALESCE(MIN(p.product_id) + 1, 1)
-		FROM products p
-		LEFT JOIN products p2 ON p.product_id + 1 = p2.product_id
-		WHERE p2.product_id IS NULL
-	`).Scan(&nextID)
-
-	if err != nil {
-		return 0, err
-	}
-	return nextID, nil
-}
+const batchSize = 500
 
 func UpsertProducts(products []markets.Product, catIDs map[string]int) {
 	total := len(products)
-	for i, p := range products {
-		if (i+1)%1000 == 0 {
-			log.Printf("UpsertProducts progress: %d/%d", i+1, total)
+	if total == 0 {
+		return
+	}
+
+	for i := 0; i < total; i += batchSize {
+		end := i + batchSize
+		if end > total {
+			end = total
+		}
+		batch := products[i:end]
+
+		if err := upsertBatch(batch, catIDs); err != nil {
+			log.Printf("Batch upsert error at %d-%d: %v, falling back to single inserts", i, end, err)
+			for _, p := range batch {
+				upsertSingle(p, catIDs)
+			}
 		}
 
+		if end%1000 == 0 || end == total {
+			log.Printf("UpsertProducts progress: %d/%d", end, total)
+		}
+	}
+
+	log.Printf("UpsertProducts done: %d products", total)
+}
+
+func upsertBatch(batch []markets.Product, catIDs map[string]int) error {
+	type dedupKey struct {
+		name       string
+		categoryID int
+	}
+	seen := map[dedupKey]int{}
+	var deduped []struct {
+		p          markets.Product
+		categoryID int
+	}
+	for _, p := range batch {
 		categoryID, ok := catIDs[p.Category]
 		if !ok {
-			log.Printf("Category not found for %s", p.Name)
 			continue
 		}
+		key := dedupKey{p.Name, categoryID}
+		if idx, exists := seen[key]; exists {
+			deduped[idx].p = p
+			continue
+		}
+		seen[key] = len(deduped)
+		deduped = append(deduped, struct {
+			p          markets.Product
+			categoryID int
+		}{p, categoryID})
+	}
+
+	var valueStrings []string
+	var args []any
+	argIdx := 1
+
+	for _, item := range deduped {
+		p := item.p
+		categoryID := item.categoryID
 
 		currency := p.Currency
 		if currency == "" {
@@ -105,65 +141,90 @@ func UpsertProducts(products []markets.Product, catIDs map[string]int) {
 			rawSpecsJSON, _ = json.Marshal(p.RawSpecs)
 		}
 
-		var productID int
-		err := db.DB.QueryRow(`
-			SELECT product_id FROM products
-			WHERE product_name = $1
-		`, p.Name).Scan(&productID)
-
-		if err == sql.ErrNoRows {
-			productID, err = GetNextProductID()
-			if err != nil {
-				log.Printf("Failed to get next product_id: %v", err)
-				continue
-			}
-
-			_, err = db.DB.Exec(`
-				INSERT INTO products (
-					product_id,
-					product_name,
-					product_img,
-					product_url,
-					product_price,
-					product_oldprice,
-					product_currency,
-					min_quantity,
-					stock_quantity,
-					raw_specs,
-					category_id,
-					in_stock,
-					created_at,
-					updated_at
-				)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,TRUE,NOW(),NOW())
-			`, productID, p.Name, p.Img, p.URL, p.Price, p.OldPrice,
-				currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID)
-
-		} else if err == nil {
-			_, err = db.DB.Exec(`
-				UPDATE products SET
-					product_img = $1,
-					product_url = $2,
-					product_price = $3,
-					product_oldprice = $4,
-					product_currency = $5,
-					min_quantity = $6,
-					stock_quantity = $7,
-					raw_specs = $8,
-					category_id = $9,
-					in_stock = TRUE,
-					updated_at = NOW()
-				WHERE product_id = $10
-			`, p.Img, p.URL, p.Price, p.OldPrice,
-				currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID, productID)
-		}
-
-		if err != nil {
-			log.Printf("Error upserting %s: %v", p.Name, err)
-		}
+		valueStrings = append(valueStrings, fmt.Sprintf(
+			"($%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,TRUE,NOW(),NOW())",
+			argIdx, argIdx+1, argIdx+2, argIdx+3, argIdx+4,
+			argIdx+5, argIdx+6, argIdx+7, argIdx+8, argIdx+9,
+		))
+		args = append(args,
+			p.Name, p.Img, p.URL, p.Price, p.OldPrice,
+			currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID,
+		)
+		argIdx += 10
 	}
 
-	log.Printf("UpsertProducts done: %d products", len(products))
+	if len(valueStrings) == 0 {
+		return nil
+	}
+
+	query := fmt.Sprintf(`
+		INSERT INTO products (
+			product_name, product_img, product_url,
+			product_price, product_oldprice, product_currency,
+			min_quantity, stock_quantity, raw_specs, category_id,
+			in_stock, created_at, updated_at
+		)
+		VALUES %s
+		ON CONFLICT (product_name, category_id)
+		DO UPDATE SET
+			product_img      = EXCLUDED.product_img,
+			product_url      = EXCLUDED.product_url,
+			product_price    = EXCLUDED.product_price,
+			product_oldprice = EXCLUDED.product_oldprice,
+			product_currency = EXCLUDED.product_currency,
+			min_quantity     = EXCLUDED.min_quantity,
+			stock_quantity   = EXCLUDED.stock_quantity,
+			raw_specs        = EXCLUDED.raw_specs,
+			in_stock         = TRUE,
+			updated_at       = NOW()
+	`, strings.Join(valueStrings, ","))
+
+	_, err := db.DB.Exec(query, args...)
+	return err
+}
+
+func upsertSingle(p markets.Product, catIDs map[string]int) {
+	categoryID, ok := catIDs[p.Category]
+	if !ok {
+		return
+	}
+
+	currency := p.Currency
+	if currency == "" {
+		currency = "USD"
+	}
+
+	var rawSpecsJSON []byte
+	if len(p.RawSpecs) > 0 {
+		rawSpecsJSON, _ = json.Marshal(p.RawSpecs)
+	}
+
+	_, err := db.DB.Exec(`
+		INSERT INTO products (
+			product_name, product_img, product_url,
+			product_price, product_oldprice, product_currency,
+			min_quantity, stock_quantity, raw_specs, category_id,
+			in_stock, created_at, updated_at
+		)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,NOW(),NOW())
+		ON CONFLICT (product_name, category_id)
+		DO UPDATE SET
+			product_img      = EXCLUDED.product_img,
+			product_url      = EXCLUDED.product_url,
+			product_price    = EXCLUDED.product_price,
+			product_oldprice = EXCLUDED.product_oldprice,
+			product_currency = EXCLUDED.product_currency,
+			min_quantity     = EXCLUDED.min_quantity,
+			stock_quantity   = EXCLUDED.stock_quantity,
+			raw_specs        = EXCLUDED.raw_specs,
+			in_stock         = TRUE,
+			updated_at       = NOW()
+	`, p.Name, p.Img, p.URL, p.Price, p.OldPrice,
+		currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID)
+
+	if err != nil {
+		log.Printf("Error upserting %s: %v", p.Name, err)
+	}
 }
 
 func DisableMissingProducts(shopID int, names []string) {

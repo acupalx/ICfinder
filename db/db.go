@@ -191,12 +191,41 @@ func CreateTables() error {
 			ON DELETE CASCADE
 	);
 
+	-- Per-product structured specs (for future AI extraction)
+	CREATE TABLE IF NOT EXISTS product_specs (
+		product_id     INT PRIMARY KEY,
+		manufacturer   VARCHAR(200),
+		part_family    VARCHAR(200),
+		package        VARCHAR(100),
+		voltage_min    NUMERIC(8,3),
+		voltage_max    NUMERIC(8,3),
+		current_max    NUMERIC(12,6),
+		power_max      NUMERIC(8,3),
+		pin_count      INT,
+		temp_min       INT,
+		temp_max       INT,
+		frequency      NUMERIC(15,3),
+		capacitance    VARCHAR(50),
+		resistance     VARCHAR(50),
+		tolerance      VARCHAR(50),
+		dielectric     VARCHAR(50),
+		form_factor    VARCHAR(100),
+		series         VARCHAR(100),
+		CONSTRAINT fk_product_specs_product
+			FOREIGN KEY (product_id)
+			REFERENCES products(product_id)
+			ON DELETE CASCADE
+	);
+
 	-- Indexes
 	CREATE INDEX IF NOT EXISTS idx_products_category  ON products(category_id);
 	CREATE INDEX IF NOT EXISTS idx_products_name      ON products(product_name);
 	CREATE INDEX IF NOT EXISTS idx_products_in_stock  ON products(in_stock);
 	CREATE INDEX IF NOT EXISTS idx_products_raw_specs ON products USING gin(raw_specs);
 	CREATE INDEX IF NOT EXISTS idx_categories_shop    ON categories(shop_id);
+	CREATE INDEX IF NOT EXISTS idx_product_specs_manufacturer ON product_specs(manufacturer);
+	CREATE INDEX IF NOT EXISTS idx_product_specs_part_family  ON product_specs(part_family);
+	CREATE INDEX IF NOT EXISTS idx_product_specs_package      ON product_specs(package);
 
 	CREATE INDEX IF NOT EXISTS idx_unified_name_trgm
 		ON unified_products USING gin (unified_name gin_trgm_ops);
@@ -274,25 +303,29 @@ func GetShops() ([]string, error) {
 }
 
 func SeedNormalizedCategories() error {
-	data, err := os.ReadFile("db/normalized_categories.txt")
+	data, err := os.ReadFile("db/normalized_categories.json")
 	if err != nil {
 		return fmt.Errorf("read seed file: %w", err)
 	}
 
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	var categories []string
+	if err := json.Unmarshal(data, &categories); err != nil {
+		return fmt.Errorf("parse seed file: %w", err)
+	}
+
 	inserted := 0
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
+	for _, name := range categories {
+		name = strings.TrimSpace(name)
+		if name == "" {
 			continue
 		}
 		res, err := DB.Exec(`
 			INSERT INTO normalizedCategories (normalized_name)
 			VALUES ($1)
 			ON CONFLICT (normalized_name) DO NOTHING
-		`, line)
+		`, name)
 		if err != nil {
-			return fmt.Errorf("insert normalized category %q: %w", line, err)
+			return fmt.Errorf("insert normalized category %q: %w", name, err)
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
 			inserted++

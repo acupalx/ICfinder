@@ -1,7 +1,8 @@
-package handlers
+package catalog
 
 import (
 	"ICFinder/db"
+	"ICFinder/internal/handlers"
 	"database/sql"
 	"fmt"
 	"log"
@@ -13,12 +14,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type CategoryTreeNode struct {
-	Name     string              `json:"name"`
-	Path     string              `json:"path"`
-	ID       *int                `json:"id,omitempty"`
-	Count    int                 `json:"count"`
-	Children []*CategoryTreeNode `json:"children,omitempty"`
+type TreeNode struct {
+	Name     string      `json:"name"`
+	Path     string      `json:"path"`
+	ID       *int        `json:"id,omitempty"`
+	Count    int         `json:"count"`
+	Children []*TreeNode `json:"children,omitempty"`
+}
+
+type flatCat struct {
+	id    int
+	name  string
+	count int
 }
 
 func CategoriesHandler(c *gin.Context) {
@@ -58,15 +65,15 @@ func CategoriesHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"categories": roots})
 }
 
-func buildTree(cats []flatCat) []*CategoryTreeNode {
-	nodeMap := map[string]*CategoryTreeNode{}
+func buildTree(cats []flatCat) []*TreeNode {
+	nodeMap := map[string]*TreeNode{}
 
 	for _, fc := range cats {
 		parts := strings.Split(fc.name, "/")
 		for depth := range parts {
 			path := strings.Join(parts[:depth+1], "/")
 			if _, exists := nodeMap[path]; !exists {
-				nodeMap[path] = &CategoryTreeNode{
+				nodeMap[path] = &TreeNode{
 					Name: parts[depth],
 					Path: path,
 				}
@@ -77,7 +84,6 @@ func buildTree(cats []flatCat) []*CategoryTreeNode {
 		leaf.Count = fc.count
 	}
 
-	// Wire parent-child
 	for path, node := range nodeMap {
 		idx := strings.LastIndex(path, "/")
 		if idx < 0 {
@@ -89,9 +95,8 @@ func buildTree(cats []flatCat) []*CategoryTreeNode {
 		}
 	}
 
-	// Bubble up counts
-	var bubbleCount func(n *CategoryTreeNode) int
-	bubbleCount = func(n *CategoryTreeNode) int {
+	var bubbleCount func(n *TreeNode) int
+	bubbleCount = func(n *TreeNode) int {
 		total := n.Count
 		for _, ch := range n.Children {
 			total += bubbleCount(ch)
@@ -100,7 +105,7 @@ func buildTree(cats []flatCat) []*CategoryTreeNode {
 		return total
 	}
 
-	var roots []*CategoryTreeNode
+	var roots []*TreeNode
 	for path, node := range nodeMap {
 		if !strings.Contains(path, "/") {
 			roots = append(roots, node)
@@ -119,19 +124,13 @@ func buildTree(cats []flatCat) []*CategoryTreeNode {
 	return roots
 }
 
-func sortChildren(n *CategoryTreeNode) {
+func sortChildren(n *TreeNode) {
 	sort.Slice(n.Children, func(i, j int) bool {
 		return n.Children[i].Name < n.Children[j].Name
 	})
 	for _, ch := range n.Children {
 		sortChildren(ch)
 	}
-}
-
-type flatCat struct {
-	id    int
-	name  string
-	count int
 }
 
 func CatalogHandler(c *gin.Context) {
@@ -189,7 +188,7 @@ func CatalogHandler(c *gin.Context) {
 			}
 		}
 		if len(categoryIDs) == 0 {
-			c.JSON(http.StatusOK, gin.H{"products": []Product{}})
+			c.JSON(http.StatusOK, gin.H{"products": []handlers.Product{}})
 			return
 		}
 	}
@@ -245,9 +244,9 @@ func CatalogHandler(c *gin.Context) {
 	}
 	defer rows.Close()
 
-	products := make([]Product, 0)
+	products := make([]handlers.Product, 0)
 	for rows.Next() {
-		var p Product
+		var p handlers.Product
 		var img sql.NullString
 		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
 			log.Printf("CatalogHandler scan: %v", err)

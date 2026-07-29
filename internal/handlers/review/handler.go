@@ -1,11 +1,8 @@
-package handlers
+package review
 
 import (
 	"ICFinder/db"
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -14,20 +11,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ============================================================================
-// TYPES
-// ============================================================================
-
 type UnifiedGroup struct {
 	ID           int            `json:"id"`
 	Name         string         `json:"name"`
 	Manufacturer string         `json:"manufacturer"`
 	PartFamily   string         `json:"part_family"`
 	Package      string         `json:"package"`
-	Products     []UnifyProduct `json:"products"`
+	Products     []GroupProduct `json:"products"`
 }
 
-type UnifyProduct struct {
+type GroupProduct struct {
 	ProductID    int    `json:"product_id"`
 	ProductName  string `json:"product_name"`
 	Manufacturer string `json:"manufacturer"`
@@ -62,11 +55,7 @@ type SimilarProduct struct {
 	Score        float64 `json:"score"`
 }
 
-// ============================================================================
-// GET /api/unify/group/:id
-// ============================================================================
-
-func GetUnifyGroupByIDHandler(c *gin.Context) {
+func GetGroupByIDHandler(c *gin.Context) {
 	unifiedID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
@@ -82,11 +71,7 @@ func GetUnifyGroupByIDHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"group": g})
 }
 
-// ============================================================================
-// GET /api/unify/groups?page=N
-// ============================================================================
-
-func GetUnifyGroupsHandler(c *gin.Context) {
+func GetGroupsHandler(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if page < 1 {
 		page = 1
@@ -109,7 +94,7 @@ func GetUnifyGroupsHandler(c *gin.Context) {
 		LIMIT $1 OFFSET $2
 	`, limit, offset)
 	if err != nil {
-		log.Println("GetUnifyGroupsHandler:", err)
+		log.Println("GetGroupsHandler:", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "DB error"})
 		return
 	}
@@ -139,11 +124,7 @@ func GetUnifyGroupsHandler(c *gin.Context) {
 	})
 }
 
-// ============================================================================
-// GET /api/unify/similar/:id
-// ============================================================================
-
-func GetSimilarForGroupHandler(c *gin.Context) {
+func GetSimilarHandler(c *gin.Context) {
 	unifiedID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
@@ -172,11 +153,7 @@ func GetSimilarForGroupHandler(c *gin.Context) {
 	})
 }
 
-// ============================================================================
-// POST /api/unify/approve/:id
-// ============================================================================
-
-func ApproveGroupHandler(c *gin.Context) {
+func ApproveHandler(c *gin.Context) {
 	unifiedID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
@@ -195,12 +172,7 @@ func ApproveGroupHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
 
-// ============================================================================
-// POST /api/unify/add-product
-// Body: { unified_id: int, product_id: int }
-// ============================================================================
-
-func AddProductToGroupHandler(c *gin.Context) {
+func AddProductHandler(c *gin.Context) {
 	var body struct {
 		UnifiedID int `json:"unified_id"`
 		ProductID int `json:"product_id"`
@@ -225,12 +197,7 @@ func AddProductToGroupHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "group": fetchGroupByID(body.UnifiedID)})
 }
 
-// ============================================================================
-// POST /api/unify/merge
-// Body: { target_id: int, source_id: int }
-// ============================================================================
-
-func MergeGroupsHandler(c *gin.Context) {
+func MergeHandler(c *gin.Context) {
 	var body struct {
 		TargetID int `json:"target_id"`
 		SourceID int `json:"source_id"`
@@ -265,11 +232,7 @@ func MergeGroupsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "group": fetchGroupByID(body.TargetID)})
 }
 
-// ============================================================================
-// DELETE /api/unify/product/:product_id/from/:unified_id
-// ============================================================================
-
-func RemoveProductFromGroupHandler(c *gin.Context) {
+func RemoveProductHandler(c *gin.Context) {
 	productID, err := strconv.Atoi(c.Param("product_id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid product_id"})
@@ -297,10 +260,6 @@ func RemoveProductFromGroupHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "group": fetchGroupByID(unifiedID)})
 }
 
-// ============================================================================
-// DB HELPERS
-// ============================================================================
-
 func fetchGroupByID(unifiedID int) *UnifiedGroup {
 	var g UnifiedGroup
 	err := db.DB.QueryRow(`
@@ -317,7 +276,7 @@ func fetchGroupByID(unifiedID int) *UnifiedGroup {
 	return &g
 }
 
-func fetchGroupProducts(unifiedID int) []UnifyProduct {
+func fetchGroupProducts(unifiedID int) []GroupProduct {
 	rows, err := db.DB.Query(`
 		SELECT
 			p.product_id,
@@ -341,9 +300,9 @@ func fetchGroupProducts(unifiedID int) []UnifyProduct {
 	}
 	defer rows.Close()
 
-	var products []UnifyProduct
+	var products []GroupProduct
 	for rows.Next() {
-		var pr UnifyProduct
+		var pr GroupProduct
 		if err := rows.Scan(
 			&pr.ProductID, &pr.ProductName,
 			&pr.Manufacturer, &pr.PartFamily, &pr.Package,
@@ -355,7 +314,7 @@ func fetchGroupProducts(unifiedID int) []UnifyProduct {
 		products = append(products, pr)
 	}
 	if products == nil {
-		return []UnifyProduct{}
+		return []GroupProduct{}
 	}
 	return products
 }
@@ -486,11 +445,6 @@ func fetchSimilarProducts(excludeUnifiedID int, partFamily, manufacturer, pkg st
 	return result
 }
 
-// ============================================================================
-// recalcGroupName -- re-derives name/manufacturer/part_family/package from remaining products.
-// Deletes the group if no products remain.
-// ============================================================================
-
 func recalcGroupName(unifiedID int) error {
 	var count int
 	if err := db.DB.QueryRow(
@@ -517,37 +471,4 @@ func recalcGroupName(unifiedID int) error {
 		UPDATE unified_products SET unified_name = $1 WHERE unified_id = $2
 	`, newName, unifiedID)
 	return err
-}
-
-// ============================================================================
-// EMBEDDING HELPERS
-// ============================================================================
-
-func getEmbeddingForText(text string) (string, error) {
-	type req struct {
-		Model  string `json:"model"`
-		Prompt string `json:"prompt"`
-	}
-	type resp struct {
-		Embedding []float64 `json:"embedding"`
-	}
-
-	body, _ := json.Marshal(req{Model: "paraphrase-multilingual", Prompt: text})
-	r, err := http.Post("http://localhost:11434/api/embeddings", "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		return "", err
-	}
-	defer r.Body.Close()
-
-	raw, _ := io.ReadAll(r.Body)
-	var emb resp
-	if err := json.Unmarshal(raw, &emb); err != nil {
-		return "", err
-	}
-
-	parts := make([]string, len(emb.Embedding))
-	for i, v := range emb.Embedding {
-		parts[i] = strconv.FormatFloat(v, 'f', -1, 64)
-	}
-	return fmt.Sprintf("[%s]", strings.Join(parts, ",")), nil
 }

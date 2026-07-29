@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math/rand"
 	"net/http"
 	"strings"
 	"time"
@@ -44,13 +45,12 @@ func (api *KosmodromAPI) doRequest(url string, xhr bool) (*http.Response, error)
 	var resp *http.Response
 	for attempt := 0; attempt < 4; attempt++ {
 		if attempt > 0 {
-			delay := time.Duration(attempt) * 5 * time.Second
+			delay := time.Duration(attempt*10+rand.Intn(10)) * time.Second
 			log.Printf("Kosmodrom retry %d/3 after %s: %s", attempt, delay, url)
 			time.Sleep(delay)
 		}
 		api.limiter <- struct{}{}
 		resp, err = api.client.Do(req)
-		time.Sleep(500 * time.Millisecond)
 		<-api.limiter
 		if err != nil {
 			continue

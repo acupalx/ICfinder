@@ -4,14 +4,17 @@ import (
 	"ICFinder/db"
 	"ICFinder/internal"
 	"ICFinder/internal/cache"
-	"ICFinder/internal/handlers"
+	"ICFinder/internal/handlers/catalog"
+	"ICFinder/internal/handlers/pipeline"
+	"ICFinder/internal/handlers/product"
+	"ICFinder/internal/handlers/review"
+	"ICFinder/internal/handlers/search"
 	"fmt"
-	"github.com/gin-gonic/gin"
 	"log"
 	"net/http"
-)
 
-var cachedShops []string
+	"github.com/gin-gonic/gin"
+)
 
 func main() {
 	for i, name := range internal.RegistryOrder {
@@ -20,7 +23,6 @@ func main() {
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
 
 	cfg, err := db.LoadConfig("cmd/server/config.json")
-	//------preload possible error--------
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
@@ -37,36 +39,36 @@ func main() {
 	}
 	log.Println("Database initialized successfully")
 
-	//--start server
-
 	server := gin.Default()
 	server.LoadHTMLGlob("./web/static/*.html")
 	cache.RefreshShops()
+
 	server.GET("/sync", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "sync.html", gin.H{"shops": internal.RegistryOrder})
 	})
-	server.GET("/api/sync", handlers.SyncHandler(cache.RefreshShops))
+	server.GET("/api/sync", pipeline.SyncHandler(cache.RefreshShops))
+
 	server.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "main.html", gin.H{"shops": cache.Shops})
 	})
 
-	// Serve static folder (css/js/images)
 	server.Static("/static", "./web/static")
 
-	server.GET("/api/variants/*name", handlers.ProductVariantsHandler)
-	server.GET("/api/categories", handlers.CategoriesHandler)
-	server.GET("/api/catalog", handlers.CatalogHandler)
-	server.GET("/search", handlers.SearchHandler)
-	server.GET("/product/*name", handlers.ProductPageHandler)
+	server.GET("/api/variants/*name", product.VariantsHandler)
+	server.GET("/api/categories", catalog.CategoriesHandler)
+	server.GET("/api/catalog", catalog.CatalogHandler)
+	server.GET("/search", search.Handler)
+	server.GET("/product/*name", product.PageHandler)
+
 	api := server.Group("/api/unify")
 	{
-		api.GET("/groups", handlers.GetUnifyGroupsHandler)
-		api.GET("/group/:id", handlers.GetUnifyGroupByIDHandler)
-		api.GET("/similar/:id", handlers.GetSimilarForGroupHandler)
-		api.POST("/approve/:id", handlers.ApproveGroupHandler)
-		api.POST("/add-product", handlers.AddProductToGroupHandler)
-		api.POST("/merge", handlers.MergeGroupsHandler)
-		api.DELETE("/product/:product_id/from/:unified_id", handlers.RemoveProductFromGroupHandler)
+		api.GET("/groups", review.GetGroupsHandler)
+		api.GET("/group/:id", review.GetGroupByIDHandler)
+		api.GET("/similar/:id", review.GetSimilarHandler)
+		api.POST("/approve/:id", review.ApproveHandler)
+		api.POST("/add-product", review.AddProductHandler)
+		api.POST("/merge", review.MergeHandler)
+		api.DELETE("/product/:product_id/from/:unified_id", review.RemoveProductHandler)
 	}
 	server.GET("/unify", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "unify.html", nil)

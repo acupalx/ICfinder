@@ -1,4 +1,4 @@
-package handlers
+package product
 
 import (
 	"ICFinder/db"
@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ProductVariant struct {
+type Variant struct {
 	ID         int      `json:"id"`
 	Name       string   `json:"name"`
 	Img        string   `json:"img"`
@@ -22,7 +22,7 @@ type ProductVariant struct {
 	ProductUrl string   `json:"producturl"`
 }
 
-func ProductPageHandler(c *gin.Context) {
+func PageHandler(c *gin.Context) {
 	rawName := strings.TrimPrefix(c.Param("name"), "/")
 	name, err := url.PathUnescape(rawName)
 	if err != nil {
@@ -71,7 +71,7 @@ func ProductPageHandler(c *gin.Context) {
 	})
 }
 
-func ProductVariantsHandler(c *gin.Context) {
+func VariantsHandler(c *gin.Context) {
 	rawName := strings.TrimPrefix(c.Param("name"), "/")
 	name, err := url.PathUnescape(rawName)
 	if err != nil {
@@ -82,9 +82,7 @@ func ProductVariantsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"variants": variants})
 }
 
-// unifyStatus: "none" = not unified, "pending" = unified but not approved, "approved" = unified and approved
-func findVariants(name string) (string, []ProductVariant, string) {
-	// Try unified group first
+func findVariants(name string) (string, []Variant, string) {
 	var unifiedID int
 	var unifiedName string
 	var unifiedStatus bool
@@ -104,7 +102,6 @@ func findVariants(name string) (string, []ProductVariant, string) {
 		return unifiedName, variants, status
 	}
 
-	// Fall back: find product by name, then check if it has a unified group
 	var productID int
 	var productName string
 	var nullableUnifiedID sql.NullInt64
@@ -135,7 +132,7 @@ func findVariants(name string) (string, []ProductVariant, string) {
 	return productName, variants, "none"
 }
 
-func queryVariants(where string, arg interface{}) []ProductVariant {
+func queryVariants(where string, arg interface{}) []Variant {
 	query := `
 		SELECT
 			p.product_id,
@@ -160,9 +157,9 @@ func queryVariants(where string, arg interface{}) []ProductVariant {
 	}
 	defer rows.Close()
 
-	var variants []ProductVariant
+	var variants []Variant
 	for rows.Next() {
-		var v ProductVariant
+		var v Variant
 		if err := rows.Scan(&v.ID, &v.Name, &v.Img, &v.OldPrice, &v.NewPrice, &v.InStock, &v.ShopIcon, &v.ProductUrl); err != nil {
 			log.Printf("queryVariants scan: %v", err)
 			continue
