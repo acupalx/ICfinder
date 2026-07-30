@@ -99,13 +99,12 @@ func GenerateEmbeddings() error {
 		return nil
 	}
 
-	// Test with a single item first to catch Ollama issues early
 	_, err = getBatchEmbeddings([]string{products[0].Name})
 	if err != nil {
 		return fmt.Errorf("ollama test failed (is it running? is nomic-embed-text pulled?): %w", err)
 	}
 
-	const batchSize = 50
+	const batchSize = 200
 	count := 0
 	errors := 0
 
@@ -130,20 +129,35 @@ func GenerateEmbeddings() error {
 
 		if len(embeddings) != len(batch) {
 			log.Printf("Batch %d-%d: got %d embeddings for %d items", i, end, len(embeddings), len(batch))
-			errors += len(batch) - len(embeddings)
 		}
 
-		for j := 0; j < len(batch) && j < len(embeddings); j++ {
-			strVector := fmt.Sprintf("[%s]", strings.Join(floatArrayToStrings(embeddings[j]), ","))
-			_, err = DB.Exec("UPDATE unified_products SET embedding = $1 WHERE unified_id = $2", strVector, batch[j].ID)
-			if err != nil {
-				errors++
-				continue
+		n := len(batch)
+		if len(embeddings) < n {
+			n = len(embeddings)
+		}
+
+		var sb strings.Builder
+		sb.WriteString("UPDATE unified_products SET embedding = v.emb::vector FROM (VALUES ")
+		args := make([]interface{}, 0, n*2)
+		for j := 0; j < n; j++ {
+			if j > 0 {
+				sb.WriteString(",")
 			}
-			count++
+			sb.WriteString(fmt.Sprintf("($%d::int, $%d::text)", j*2+1, j*2+2))
+			strVector := fmt.Sprintf("[%s]", strings.Join(floatArrayToStrings(embeddings[j]), ","))
+			args = append(args, batch[j].ID, strVector)
+		}
+		sb.WriteString(") AS v(id, emb) WHERE unified_products.unified_id = v.id")
+
+		_, err = DB.Exec(sb.String(), args...)
+		if err != nil {
+			log.Printf("Batch update %d-%d failed: %v", i, end, err)
+			errors += n
+		} else {
+			count += n
 		}
 
-		if (i+len(batch))%1000 < batchSize || (i+len(batch)) == len(products) {
+		if (i+len(batch))%2000 < batchSize || (i+len(batch)) == len(products) {
 			log.Printf("Embeddings: %d/%d done (%d errors)", count, len(products), errors)
 		}
 	}

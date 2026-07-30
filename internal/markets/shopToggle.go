@@ -3,12 +3,17 @@ package markets
 import (
 	"ICFinder/internal"
 
-	_ "ICFinder/internal/markets/kosmodrom"
+//	_ "ICFinder/internal/markets/kosmodrom"
+//	_ "ICFinder/internal/markets/arduino"
+	_ "ICFinder/internal/markets/energoshop"
+	_ "ICFinder/internal/markets/fpga"
+	_ "ICFinder/internal/markets/justas"
+	_ "ICFinder/internal/markets/minitech"
+	_ "ICFinder/internal/markets/narazi"
+	_ "ICFinder/internal/markets/nikom"
+	_ "ICFinder/internal/markets/radiodetali"
 	_ "ICFinder/internal/markets/rcs"
-	// _ "ICFinder/internal/markets/mouser"
-	// _ "ICFinder/internal/markets/digikey"
-	// _ "ICFinder/internal/markets/lcsc"
-	// _ "ICFinder/internal/markets/tme"
+	_ "ICFinder/internal/markets/voron"
 )
 
 type Product = internal.Product

@@ -104,6 +104,16 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			}
 		}
 
+		if stepSet["reset_unified"] {
+			sse.log("── Reset Unified ──")
+			if err := ResetUnified(sse); err != nil {
+				sse.log(fmt.Sprintf("Reset error: %v", err))
+				sse.stepError("reset_unified")
+			} else {
+				sse.stepDone("reset_unified")
+			}
+		}
+
 		if stepSet["unify"] {
 			sse.log("── Unify Products ──")
 			result, err := RunUnifier(sse)

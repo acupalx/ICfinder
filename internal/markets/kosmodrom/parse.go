@@ -2,6 +2,7 @@ package kosmodrom
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -103,6 +104,14 @@ type PriceEntry struct {
 
 type BrandInfo struct {
 	Title string `json:"title"`
+}
+
+func (b *BrandInfo) UnmarshalJSON(data []byte) error {
+	if len(data) == 0 || string(data) == "null" || string(data) == "true" || string(data) == "false" {
+		return nil
+	}
+	type plain BrandInfo
+	return json.Unmarshal(data, (*plain)(b))
 }
 
 type Warehouse struct {

@@ -145,34 +145,132 @@ func RunUnifier(sse *sseWriter) (UnifierStats, error) {
 		return stats, nil
 	}
 
-	// Stage 1: Exact case-insensitive name match
-	sse.log("Stage 1: exact name match…")
-	s1, err := exactNameMatch(sse)
+	// Stage 1a: Attach unmapped to existing groups by exact name
+	sse.log("Stage 1a: match unmapped → existing groups (exact name)…")
+	s1a, err := attachToExistingByName(sse)
 	if err != nil {
-		return stats, fmt.Errorf("stage 1: %w", err)
+		sse.log(fmt.Sprintf("Stage 1a error: %v", err))
+	} else {
+		stats.ProductsMapped += s1a.ProductsMapped
 	}
-	stats.GroupsCreated += s1.GroupsCreated
-	stats.ProductsMapped += s1.ProductsMapped
 
-	// Stage 2: Part number match
-	sse.log("Stage 2: part number match…")
-	s2, err := partNumberMatch(sse)
+	// Stage 1b: Attach unmapped to existing groups by part number
+	sse.log("Stage 1b: match unmapped → existing groups (part number)…")
+	s1b, err := attachToExistingByPN(sse)
+	if err != nil {
+		sse.log(fmt.Sprintf("Stage 1b error: %v", err))
+	} else {
+		stats.ProductsMapped += s1b.ProductsMapped
+	}
+
+	// Stage 2: Exact case-insensitive name match among remaining unmapped
+	sse.log("Stage 2: exact name match (new groups)…")
+	s2, err := exactNameMatch(sse)
 	if err != nil {
 		return stats, fmt.Errorf("stage 2: %w", err)
 	}
 	stats.GroupsCreated += s2.GroupsCreated
 	stats.ProductsMapped += s2.ProductsMapped
 
-	// Stage 3: Solo entries for all remaining unmatched
-	sse.log("Stage 3: creating solo entries…")
-	s3, err := createSoloEntries(sse)
+	// Stage 3: Part number match among remaining unmapped
+	sse.log("Stage 3: part number match (new groups)…")
+	s3, err := partNumberMatch(sse)
 	if err != nil {
-		sse.log(fmt.Sprintf("Stage 3 error: %v", err))
+		return stats, fmt.Errorf("stage 3: %w", err)
+	}
+	stats.GroupsCreated += s3.GroupsCreated
+	stats.ProductsMapped += s3.ProductsMapped
+
+	// Stage 4: Solo entries for all remaining unmatched
+	sse.log("Stage 4: creating solo entries…")
+	s4, err := createSoloEntries(sse)
+	if err != nil {
+		sse.log(fmt.Sprintf("Stage 4 error: %v", err))
 	} else {
-		stats.GroupsCreated += s3.GroupsCreated
-		stats.ProductsMapped += s3.ProductsMapped
+		stats.GroupsCreated += s4.GroupsCreated
+		stats.ProductsMapped += s4.ProductsMapped
 	}
 
+	return stats, nil
+}
+
+// attachToExistingByName matches unmapped products to existing unified groups
+// where the unified_name matches the product name (case-insensitive).
+func attachToExistingByName(sse *sseWriter) (UnifierStats, error) {
+	var stats UnifierStats
+
+	res, err := db.DB.Exec(`
+		UPDATE products p
+		SET unified_id = u.unified_id
+		FROM unified_products u
+		WHERE p.unified_id IS NULL
+		  AND UPPER(TRIM(p.product_name)) = UPPER(TRIM(u.unified_name))
+	`)
+	if err != nil {
+		return stats, err
+	}
+	n, _ := res.RowsAffected()
+	stats.ProductsMapped = int(n)
+	sse.log(fmt.Sprintf("Stage 1a done: %d products attached to existing groups", n))
+	return stats, nil
+}
+
+// attachToExistingByPN matches unmapped products to existing groups by checking
+// if the product's part number matches any mapped product's part number in that group.
+func attachToExistingByPN(sse *sseWriter) (UnifierStats, error) {
+	var stats UnifierStats
+
+	products, err := loadUnmappedProducts()
+	if err != nil {
+		return stats, err
+	}
+	if len(products) == 0 {
+		sse.log("Stage 1b done: no unmapped products")
+		return stats, nil
+	}
+
+	// Build PN → unified_id index from already-mapped products
+	rows, err := db.DB.Query(`
+		SELECT p.product_name, p.unified_id
+		FROM products p
+		WHERE p.unified_id IS NOT NULL
+	`)
+	if err != nil {
+		return stats, err
+	}
+	defer rows.Close()
+
+	pnToUnified := map[string]int{}
+	for rows.Next() {
+		var name string
+		var uid int
+		if rows.Scan(&name, &uid) != nil {
+			continue
+		}
+		pn := extractPartNumber(name)
+		if pn != "" {
+			if _, exists := pnToUnified[pn]; !exists {
+				pnToUnified[pn] = uid
+			}
+		}
+	}
+
+	for _, p := range products {
+		pn := extractPartNumber(p.name)
+		if pn == "" {
+			continue
+		}
+		uid, ok := pnToUnified[pn]
+		if !ok {
+			continue
+		}
+		_, err := db.DB.Exec(`UPDATE products SET unified_id = $1 WHERE product_id = $2 AND unified_id IS NULL`, uid, p.id)
+		if err == nil {
+			stats.ProductsMapped++
+		}
+	}
+
+	sse.log(fmt.Sprintf("Stage 1b done: %d products attached by part number", stats.ProductsMapped))
 	return stats, nil
 }
 
@@ -213,7 +311,7 @@ func exactNameMatch(sse *sseWriter) (UnifierStats, error) {
 		stats.ProductsMapped += mapped
 	}
 
-	sse.log(fmt.Sprintf("Stage 1 done: %d groups, %d products", stats.GroupsCreated, stats.ProductsMapped))
+	sse.log(fmt.Sprintf("Stage 2 done: %d groups, %d products", stats.GroupsCreated, stats.ProductsMapped))
 	return stats, nil
 }
 
@@ -227,7 +325,7 @@ func partNumberMatch(sse *sseWriter) (UnifierStats, error) {
 	if len(products) == 0 {
 		return stats, nil
 	}
-	sse.log(fmt.Sprintf("Stage 2: %d unmapped products", len(products)))
+	sse.log(fmt.Sprintf("Stage 3: %d unmapped products", len(products)))
 
 	pnMap := map[string][]int{}
 	for i, p := range products {
@@ -246,7 +344,6 @@ func partNumberMatch(sse *sseWriter) (UnifierStats, error) {
 			continue
 		}
 
-		// Skip ambiguous groups (multiple products from same shop)
 		shopCount := map[int]int{}
 		for _, i := range indices {
 			shopCount[products[i].shopID]++
@@ -271,7 +368,7 @@ func partNumberMatch(sse *sseWriter) (UnifierStats, error) {
 		stats.ProductsMapped += mapped
 	}
 
-	sse.log(fmt.Sprintf("Stage 2 done: %d groups, %d products", stats.GroupsCreated, stats.ProductsMapped))
+	sse.log(fmt.Sprintf("Stage 3 done: %d groups, %d products", stats.GroupsCreated, stats.ProductsMapped))
 	return stats, nil
 }
 
@@ -303,10 +400,10 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 	}
 
 	if len(remaining) == 0 {
-		sse.log("Stage 3: all products already unified")
+		sse.log("Stage 4: all products already unified")
 		return stats, nil
 	}
-	sse.log(fmt.Sprintf("Stage 3: %d products need solo entries", len(remaining)))
+	sse.log(fmt.Sprintf("Stage 4: %d products need solo entries", len(remaining)))
 
 	for i, p := range remaining {
 		var unifiedID int
@@ -325,10 +422,10 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 		stats.ProductsMapped++
 
 		if (i+1)%5000 == 0 {
-			sse.log(fmt.Sprintf("Stage 3: %d/%d solo entries…", i+1, len(remaining)))
+			sse.log(fmt.Sprintf("Stage 4: %d/%d solo entries…", i+1, len(remaining)))
 		}
 	}
 
-	sse.log(fmt.Sprintf("Stage 3 done: %d solo entries", stats.GroupsCreated))
+	sse.log(fmt.Sprintf("Stage 4 done: %d solo entries", stats.GroupsCreated))
 	return stats, nil
 }

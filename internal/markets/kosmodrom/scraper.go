@@ -36,7 +36,7 @@ func (s *KosmodromScraper) ScrapAll() ([]internal.ParsedCategory, []internal.Pro
 	}
 	log.Printf("Kosmodrom: found %d leaf categories", len(entries))
 
-	categories, products := scrapWithBanDetection(api, entries)
+	categories, products := ScrapAllHTML(entries)
 
 	log.Printf("Kosmodrom finished! Scraped %d products across %d categories",
 		len(products), len(categories))
