@@ -159,10 +159,15 @@ func ParseProducts(resp map[string]interface{}, categoryPath string) []internal.
 			}
 		}
 
+		name := attrs["Назва"]
+		if name == "" {
+			name = articul
+		}
+
 		product := internal.Product{
 			Category:            categoryPath,
 			Normalized_category: categoryPath,
-			Name:                articul,
+			Name:                name,
 			Currency:            "UAH",
 			MinQuantity:         moq,
 			RawSpecs:            attrs,

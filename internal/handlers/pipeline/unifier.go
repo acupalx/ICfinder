@@ -132,8 +132,62 @@ func ResetUnified(sse *sseWriter) error {
 	return nil
 }
 
+func deduplicateProducts(sse *sseWriter) {
+	total := 0
+
+	res, err := db.DB.Exec(`
+		DELETE FROM products
+		WHERE product_id IN (
+			SELECT p1.product_id
+			FROM products p1
+			JOIN products p2 ON p1.product_url = p2.product_url
+			JOIN categories c1 ON c1.category_id = p1.category_id
+			JOIN categories c2 ON c2.category_id = p2.category_id
+			WHERE c1.shop_id = c2.shop_id
+			  AND p1.product_id > p2.product_id
+			  AND p1.product_url IS NOT NULL
+			  AND p1.product_url != ''
+		)
+	`)
+	if err != nil {
+		sse.log(fmt.Sprintf("Dedup by URL error: %v", err))
+	} else {
+		n, _ := res.RowsAffected()
+		total += int(n)
+	}
+
+	res, err = db.DB.Exec(`
+		DELETE FROM products
+		WHERE product_id IN (
+			SELECT p1.product_id
+			FROM products p1
+			JOIN products p2 ON UPPER(TRIM(p1.product_name)) = UPPER(TRIM(p2.product_name))
+			JOIN categories c1 ON c1.category_id = p1.category_id
+			JOIN categories c2 ON c2.category_id = p2.category_id
+			WHERE c1.shop_id = c2.shop_id
+			  AND p1.product_id > p2.product_id
+		)
+	`)
+	if err != nil {
+		sse.log(fmt.Sprintf("Dedup by name error: %v", err))
+	} else {
+		n, _ := res.RowsAffected()
+		total += int(n)
+	}
+
+	if total > 0 {
+		sse.log(fmt.Sprintf("Dedup: removed %d same-shop duplicate products", total))
+	} else {
+		sse.log("Dedup: no same-shop duplicates found")
+	}
+}
+
 func RunUnifier(sse *sseWriter) (UnifierStats, error) {
 	var stats UnifierStats
+
+	// Deduplicate same-shop products before unifying
+	sse.log("Dedup: removing same-shop duplicates…")
+	deduplicateProducts(sse)
 
 	var total, unmapped int
 	db.DB.QueryRow(`SELECT COUNT(*) FROM products`).Scan(&total)
@@ -422,7 +476,7 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 		stats.ProductsMapped++
 
 		if (i+1)%5000 == 0 {
-			sse.log(fmt.Sprintf("Stage 4: %d/%d solo entries…", i+1, len(remaining)))
+			sse.log(fmt.Sprintf("Stage 4: %d/%d…", i+1, len(remaining)))
 		}
 	}
 
