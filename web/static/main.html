@@ -7,6 +7,7 @@
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="/static/style.css" />
     <script src="/static/js/script.js"></script>
+    <script src="/static/js/priceComparison.js"></script>
   </head>
   <body>
     <!-- Catalog sidebar -->
@@ -53,7 +54,34 @@
 
       <div class="cart-actions">
         <button id="check-cart" class="check-cart">Переглянути список</button>
+        <button id="open-compare-btn" class="check-cart" style="background:#2d6a4f;">Порівняти ціни</button>
         <button id="clear-cart" class="clear-cart">Очистити список</button>
+      </div>
+
+      <div id="compare-panel" class="compare-panel">
+        <div class="compare-panel-header">
+          <span>Оптимізація покупки</span>
+          <button id="compare-panel-close" class="compare-panel-close">✕</button>
+        </div>
+        <div class="compare-controls">
+          <div class="compare-modes">
+            <button class="compare-mode-btn active" data-mode="smart">Оптимально (Recommended)</button>
+            <button class="compare-mode-btn" data-mode="lowest">Найнижча можлива</button>
+            <button class="compare-mode-btn" data-mode="1">1 магазин</button>
+            <button class="compare-mode-btn" data-mode="custom">Своя кількість</button>
+          </div>
+          <div id="custom-shops-row" class="custom-shops-row" style="display:none">
+            <label>Кількість магазинів:</label>
+            <input type="number" id="custom-shops-count" min="1" max="20" value="2" />
+          </div>
+          <div class="shipping-row">
+            <label>Вартість доставки з магазину:</label>
+            <input type="number" id="shipping-cost" min="0" value="100" step="10" /> грн
+          </div>
+          <button id="compare-run-btn" class="compare-run-btn">Розрахувати</button>
+        </div>
+        <div id="compare-result" class="compare-result"></div>
+        <button id="compare-apply-btn" class="compare-apply-btn" style="display:none">Застосувати до списку</button>
       </div>
 
       <div id="cart-output" class="cart-grid" style="display: none"></div>

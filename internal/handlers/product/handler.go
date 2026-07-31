@@ -18,6 +18,7 @@ type Variant struct {
 	OldPrice   *float64 `json:"oldprice"`
 	NewPrice   *float64 `json:"newprice"`
 	InStock    bool     `json:"inStock"`
+	ShopName   string   `json:"shopName"`
 	ShopIcon   string   `json:"shopicon"`
 	ProductUrl string   `json:"producturl"`
 }
@@ -141,6 +142,7 @@ func queryVariants(where string, arg interface{}) []Variant {
 			p.product_oldprice::NUMERIC,
 			p.product_price::NUMERIC,
 			COALESCE(p.in_stock, TRUE),
+			s.shop_name,
 			COALESCE(s.shop_icon, ''),
 			COALESCE(p.product_url, '')
 		FROM products p
@@ -160,7 +162,7 @@ func queryVariants(where string, arg interface{}) []Variant {
 	var variants []Variant
 	for rows.Next() {
 		var v Variant
-		if err := rows.Scan(&v.ID, &v.Name, &v.Img, &v.OldPrice, &v.NewPrice, &v.InStock, &v.ShopIcon, &v.ProductUrl); err != nil {
+		if err := rows.Scan(&v.ID, &v.Name, &v.Img, &v.OldPrice, &v.NewPrice, &v.InStock, &v.ShopName, &v.ShopIcon, &v.ProductUrl); err != nil {
 			log.Printf("queryVariants scan: %v", err)
 			continue
 		}
