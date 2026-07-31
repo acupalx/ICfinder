@@ -337,22 +337,3 @@ func SeedNormalizedCategories() error {
 	return nil
 }
 
-func NormalizeCategories() error {
-	if err := SeedNormalizedCategories(); err != nil {
-		return err
-	}
-	res, err := DB.Exec(`
-		UPDATE categories c
-		SET normalized_id = nc.normalized_id
-		FROM normalizedCategories nc
-		WHERE c.category_name = nc.normalized_name
-		  AND c.normalized_id IS NULL
-	`)
-	if err != nil {
-		return fmt.Errorf("normalize categories: %w", err)
-	}
-	if n, _ := res.RowsAffected(); n > 0 {
-		fmt.Printf("Normalized %d categories\n", n)
-	}
-	return nil
-}

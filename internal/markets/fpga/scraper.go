@@ -115,9 +115,12 @@ func scrapeCategory(client *http.Client, path string) (string, []internal.Produc
 			breadcrumbs = append(breadcrumbs, text)
 		}
 	})
+	h1 := strings.TrimSpace(doc.Find("h1").First().Text())
 	name := path
 	if len(breadcrumbs) > 1 {
 		name = strings.Join(breadcrumbs[1:], "/")
+	} else if h1 != "" {
+		name = h1
 	}
 
 	var products []internal.Product
