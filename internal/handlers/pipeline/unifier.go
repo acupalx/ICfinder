@@ -217,6 +217,15 @@ func RunUnifier(sse *sseWriter) (UnifierStats, error) {
 		stats.ProductsMapped += s1b.ProductsMapped
 	}
 
+	// Stage 1c: Strip Ukrainian component prefixes and match to existing groups
+	sse.log("Stage 1c: match unmapped → existing groups (prefix strip)…")
+	s1c, err := attachByPrefixStrip(sse)
+	if err != nil {
+		sse.log(fmt.Sprintf("Stage 1c error: %v", err))
+	} else {
+		stats.ProductsMapped += s1c.ProductsMapped
+	}
+
 	// Stage 2: Exact case-insensitive name match among remaining unmapped
 	sse.log("Stage 2: exact name match (new groups)…")
 	s2, err := exactNameMatch(sse)
@@ -341,6 +350,10 @@ func exactNameMatch(sse *sseWriter) (UnifierStats, error) {
 	for i, p := range products {
 		key := strings.ToUpper(strings.TrimSpace(p.name))
 		nameGroups[key] = append(nameGroups[key], i)
+		if stripped := stripUAPrefix(p.name); stripped != "" {
+			sKey := strings.ToUpper(stripped)
+			nameGroups[sKey] = append(nameGroups[sKey], i)
+		}
 	}
 
 	for _, indices := range nameGroups {
@@ -423,6 +436,95 @@ func partNumberMatch(sse *sseWriter) (UnifierStats, error) {
 	}
 
 	sse.log(fmt.Sprintf("Stage 3 done: %d groups, %d products", stats.GroupsCreated, stats.ProductsMapped))
+	return stats, nil
+}
+
+var uaPrefixes = []struct {
+	pattern string
+	length  int
+}{
+	{"мікросхема стабілізатор ", 23},
+	{"мікроконтроллер ", 16},
+	{"мікроконтролер ", 15},
+	{"мікросхема, ", 11},
+	{"мікросхема ", 10},
+	{"транзистор біполярний ", 21},
+	{"транзистор польовий ", 19},
+	{"транзистор ", 11},
+	{"стабілітрон ", 11},
+	{"діод ", 4},
+}
+
+func stripUAPrefix(name string) string {
+	lower := strings.ToLower(name)
+	for _, pfx := range uaPrefixes {
+		if strings.HasPrefix(lower, pfx.pattern) {
+			stripped := strings.TrimSpace(name[len(pfx.pattern):])
+			if len(stripped) >= 3 {
+				return stripped
+			}
+		}
+	}
+	return ""
+}
+
+func attachByPrefixStrip(sse *sseWriter) (UnifierStats, error) {
+	var stats UnifierStats
+
+	products, err := loadUnmappedProducts()
+	if err != nil {
+		return stats, err
+	}
+
+	// Build upper(name) → unified_id from existing unified groups
+	rows, err := db.DB.Query(`SELECT unified_id, unified_name FROM unified_products`)
+	if err != nil {
+		return stats, err
+	}
+	defer rows.Close()
+
+	nameToUID := map[string]int{}
+	for rows.Next() {
+		var uid int
+		var uname string
+		if rows.Scan(&uid, &uname) == nil {
+			nameToUID[strings.ToUpper(strings.TrimSpace(uname))] = uid
+		}
+	}
+
+	// Also index product names → unified_id for broader matching
+	prows, err := db.DB.Query(`SELECT UPPER(TRIM(product_name)), unified_id FROM products WHERE unified_id IS NOT NULL`)
+	if err != nil {
+		return stats, err
+	}
+	defer prows.Close()
+
+	for prows.Next() {
+		var pname string
+		var uid int
+		if prows.Scan(&pname, &uid) == nil {
+			if _, exists := nameToUID[pname]; !exists {
+				nameToUID[pname] = uid
+			}
+		}
+	}
+
+	for _, p := range products {
+		stripped := stripUAPrefix(p.name)
+		if stripped == "" {
+			continue
+		}
+		uid, ok := nameToUID[strings.ToUpper(stripped)]
+		if !ok {
+			continue
+		}
+		_, err := db.DB.Exec(`UPDATE products SET unified_id = $1 WHERE product_id = $2 AND unified_id IS NULL`, uid, p.id)
+		if err == nil {
+			stats.ProductsMapped++
+		}
+	}
+
+	sse.log(fmt.Sprintf("Stage 1c done: %d products attached by prefix stripping", stats.ProductsMapped))
 	return stats, nil
 }
 

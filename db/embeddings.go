@@ -75,7 +75,9 @@ func floatArrayToStrings(arr []float64) []string {
 func GenerateEmbeddings() error {
 	log.Println("Starting embedding generation...")
 
-	rows, err := DB.Query("SELECT unified_id, unified_name FROM unified_products WHERE embedding IS NULL")
+	const minNameLen = 20
+
+	rows, err := DB.Query("SELECT unified_id, unified_name FROM unified_products WHERE embedding IS NULL AND LENGTH(unified_name) >= $1", minNameLen)
 	if err != nil {
 		return fmt.Errorf("query products: %w", err)
 	}

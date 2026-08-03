@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
@@ -92,24 +93,23 @@ type ncEntry struct {
 
 func buildSystemPrompt(existing []ncEntry) string {
 	var sb strings.Builder
-	sb.WriteString(`Ти класифікатор категорій електронних компонентів.
-Тобі дано список нових категорій які треба класифікувати.
+	sb.WriteString(`You classify electronic component categories.
 
-Для кожної нової категорії:
-- Якщо вона відповідає існуючій нормалізованій — поверни її id
-- Якщо не відповідає жодній — поверни нову назву категорії українською
+INPUT: numbered category names (often URL slugs in transliterated Ukrainian).
+OUTPUT: ONLY a JSON array, nothing else. No text before or after. No markdown.
 
-Правила:
-- URL-slug назви (наприклад "datchiki-temperaturi") треба перекласти на нормальну українську ("Датчики температури")
-- Числові назви (наприклад "16", "27") — якщо незрозуміло що це, поверни "Інше"
-- Категорія може мати ієрархію через "/" (наприклад "Датчики/Температурні датчики")
+Rules:
+- If a category matches an existing one, return: {"i":0,"match":123}
+- If no match, return a NEW Ukrainian name: {"i":1,"new":"Датчики температури"}
+- "match" is ONLY the integer id. "new" is ONLY a string name. Never both.
+- Translate URL slugs to Ukrainian: "datchiki-temperaturi" → "Датчики температури"
+- Unknown/numeric categories → "Інше"
+- Use "/" for hierarchy: "Оптоелектроніка/Дисплеї"
 
-Формат відповіді — ТІЛЬКИ JSON масив, без markdown:
-[{"i":0,"match":123},{"i":1,"new":"Нова категорія"}]
+Example output (this exact format, no extra text):
+[{"i":0,"match":42},{"i":1,"new":"Світлодіоди"},{"i":2,"match":7}]
 
-де "i" — індекс категорії, "match" — id існуючої NC, "new" — нова назва якщо немає відповідної.
-
-Існуючі нормалізовані категорії:
+Existing normalized categories:
 `)
 	for _, e := range existing {
 		fmt.Fprintf(&sb, "%d: %s\n", e.id, e.name)
@@ -165,7 +165,7 @@ func normalizeWithAI() error {
 	systemPrompt := buildSystemPrompt(existing)
 	systemChanged := false
 
-	const batchSize = 5
+	const batchSize = 3
 	for i := 0; i < len(unmatched); i += batchSize {
 		end := i + batchSize
 		if end > len(unmatched) {
@@ -194,11 +194,7 @@ func normalizeWithAI() error {
 
 		log.Printf("RESPONSE: %s", response)
 
-		var results []struct {
-			I     int    `json:"i"`
-			Match *int   `json:"match"`
-			New   string `json:"new"`
-		}
+		var results []aiResult
 
 		cleaned := strings.TrimSpace(response)
 		if strings.HasPrefix(cleaned, "```") {
@@ -217,9 +213,21 @@ func normalizeWithAI() error {
 			cleaned = strings.Join(jsonLines, "\n")
 		}
 
+		// Extract JSON array even if surrounded by text
+		if idx := strings.Index(cleaned, "["); idx >= 0 {
+			if end := strings.LastIndex(cleaned, "]"); end > idx {
+				cleaned = cleaned[idx : end+1]
+			}
+		}
+
 		if err := json.Unmarshal([]byte(cleaned), &results); err != nil {
-			log.Printf("AI parse error: %v", err)
-			continue
+			// Fallback: try to parse individual objects with regex
+			results = parseAIResultsFallback(cleaned)
+			if len(results) == 0 {
+				log.Printf("AI parse error: %v", err)
+				continue
+			}
+			log.Printf("  (parsed %d results via fallback)", len(results))
 		}
 
 		for _, r := range results {
@@ -261,6 +269,31 @@ func normalizeWithAI() error {
 	return nil
 }
 
+var reObj = regexp.MustCompile(`\{[^{}]*\}`)
+
+type aiResult struct {
+	I     int    `json:"i"`
+	Match *int   `json:"match"`
+	New   string `json:"new"`
+}
+
+func parseAIResultsFallback(raw string) []aiResult {
+	var results []aiResult
+	seen := map[int]bool{}
+
+	for _, objStr := range reObj.FindAllString(raw, -1) {
+		var r aiResult
+		if json.Unmarshal([]byte(objStr), &r) == nil && !seen[r.I] {
+			if r.Match != nil || r.New != "" {
+				seen[r.I] = true
+				results = append(results, r)
+			}
+		}
+	}
+
+	return results
+}
+
 func callOllamaChat(system, user string) (string, error) {
 	messages := []map[string]string{
 		{"role": "system", "content": system},
@@ -268,7 +301,7 @@ func callOllamaChat(system, user string) (string, error) {
 	}
 
 	reqBody, _ := json.Marshal(map[string]interface{}{
-		"model":    "aya-expanse:8b",
+		"model":    "gpt-oss:20b",
 		"stream":   false,
 		"messages": messages,
 		"options": map[string]interface{}{

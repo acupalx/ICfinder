@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	trigramSimilarityThreshold   = 0.2
 	vectorDistanceThreshold      = 0.3
 	minResultsBeforeVectorSearch = 5
 	maxSearchResults             = 100
@@ -103,27 +102,35 @@ func Handler(c *gin.Context) {
 func doSearch(query string, selectedShops []string) ([]handlers.Product, error) {
 	cleanQuery := strings.ToLower(query)
 
-	_, _ = db.DB.Exec(fmt.Sprintf("SET pg_trgm.similarity_threshold = %f", trigramSimilarityThreshold))
+	words := strings.Fields(cleanQuery)
+	if len(words) == 0 {
+		return nil, nil
+	}
 
-	baseSelect := `
-		SELECT
-			MIN(p.product_id) AS id,
-			COALESCE(up.unified_name, p.product_name) AS name,
-			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
-			MIN(p.product_price::NUMERIC) AS min_price,
-			MAX(p.product_price::NUMERIC) AS max_price
-		FROM products p
-		LEFT JOIN unified_products up ON up.unified_id = p.unified_id
-		JOIN categories c ON c.category_id = p.category_id`
-
-	var whereClauses []string
 	var args []any
 	argID := 1
 
-	whereClauses = append(whereClauses, fmt.Sprintf(
-		"(p.product_name ILIKE $%d OR p.product_name %% $%d)", argID, argID+1))
-	args = append(args, "%"+cleanQuery+"%", cleanQuery)
-	argID += 2
+	// Full query as one ILIKE pattern
+	fullLikeParam := fmt.Sprintf("$%d", argID)
+	args = append(args, "%"+cleanQuery+"%")
+	argID++
+
+	exactParam := fmt.Sprintf("$%d", argID)
+	args = append(args, cleanQuery)
+	argID++
+
+	// Per-word ILIKE conditions
+	var wordLikes []string
+	var wordCountParts []string
+	for _, w := range words {
+		param := fmt.Sprintf("$%d", argID)
+		args = append(args, "%"+w+"%")
+		wordLikes = append(wordLikes, fmt.Sprintf("p.product_name ILIKE %s", param))
+		wordCountParts = append(wordCountParts, fmt.Sprintf("CASE WHEN p.product_name ILIKE %s THEN 1 ELSE 0 END", param))
+		argID++
+	}
+	wordWhere := strings.Join(wordLikes, " OR ")
+	wordMatchCount := strings.Join(wordCountParts, " + ")
 
 	shopJoin := ""
 	shopWhere := ""
@@ -139,11 +146,31 @@ func doSearch(query string, selectedShops []string) ([]handlers.Product, error) 
 	}
 
 	finalSQL := fmt.Sprintf(`
-		%s%s
-		WHERE %s%s
-		GROUP BY COALESCE(p.unified_id, -p.product_id), COALESCE(up.unified_name, p.product_name)
-		ORDER BY MAX(similarity(p.product_name, $2)) DESC
-		LIMIT %d`, baseSelect, shopJoin, strings.Join(whereClauses, " AND "), shopWhere, maxSearchResults)
+		SELECT
+			MIN(p.product_id) AS id,
+			MIN(COALESCE(up.unified_name, p.product_name)) AS name,
+			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
+			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS min_price,
+			MAX(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS max_price,
+			BOOL_OR(p.in_stock) AS any_in_stock
+		FROM products p
+		LEFT JOIN unified_products up ON up.unified_id = p.unified_id
+		JOIN categories c ON c.category_id = p.category_id
+		%s
+		WHERE (%s)%s
+		GROUP BY UPPER(COALESCE(up.unified_name, p.product_name))
+		ORDER BY
+			BOOL_OR(p.in_stock) DESC,
+			CASE
+				WHEN UPPER(MIN(COALESCE(up.unified_name, p.product_name))) = UPPER(%s) THEN 0
+				WHEN UPPER(MIN(COALESCE(up.unified_name, p.product_name))) LIKE UPPER(%s) THEN 1
+				ELSE 2
+			END,
+			MAX(%s) DESC,
+			COUNT(*) DESC
+		LIMIT %d`,
+		shopJoin, wordWhere, shopWhere,
+		exactParam, fullLikeParam, wordMatchCount, maxSearchResults)
 
 	rows, err := db.DB.Query(finalSQL, args...)
 	if err != nil {
@@ -155,7 +182,7 @@ func doSearch(query string, selectedShops []string) ([]handlers.Product, error) 
 	for rows.Next() {
 		var p handlers.Product
 		var img sql.NullString
-		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax, &p.InStock); err != nil {
 			log.Println("Scan error:", err)
 			continue
 		}
@@ -163,7 +190,7 @@ func doSearch(query string, selectedShops []string) ([]handlers.Product, error) 
 		products = append(products, p)
 	}
 
-	if len(products) < minResultsBeforeVectorSearch {
+	if len(products) < minResultsBeforeVectorSearch && (len(words) > 1 || len(cleanQuery) >= 20) {
 		vectorProducts, err := vectorSearch(cleanQuery, selectedShops)
 		if err != nil {
 			log.Printf("Vector search fallback error: %v", err)
@@ -213,8 +240,9 @@ func vectorSearch(query string, selectedShops []string) ([]handlers.Product, err
 			MIN(p.product_id) AS id,
 			up.unified_name AS name,
 			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
-			MIN(p.product_price::NUMERIC) AS min_price,
-			MAX(p.product_price::NUMERIC) AS max_price
+			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS min_price,
+			MAX(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS max_price,
+			BOOL_OR(p.in_stock) AS any_in_stock
 		FROM unified_products up
 		JOIN products p ON p.unified_id = up.unified_id
 		JOIN categories c ON c.category_id = p.category_id
@@ -223,7 +251,9 @@ func vectorSearch(query string, selectedShops []string) ([]handlers.Product, err
 		  AND (up.embedding <=> $1::vector) < $2
 		  %s
 		GROUP BY up.unified_id, up.unified_name
-		ORDER BY up.embedding <=> $1::vector
+		ORDER BY
+			BOOL_OR(p.in_stock) DESC,
+			up.embedding <=> $1::vector
 		LIMIT %d
 	`, shopFilter, maxSearchResults)
 
@@ -237,7 +267,7 @@ func vectorSearch(query string, selectedShops []string) ([]handlers.Product, err
 	for rows.Next() {
 		var p handlers.Product
 		var img sql.NullString
-		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax, &p.InStock); err != nil {
 			continue
 		}
 		p.Img = img.String

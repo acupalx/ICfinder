@@ -141,16 +141,21 @@ func upsertBatch(batch []markets.Product, catIDs map[string]int) error {
 			rawSpecsJSON, _ = json.Marshal(p.RawSpecs)
 		}
 
+		inStock := true
+		if p.StockQuantity.Valid && p.StockQuantity.Int64 == 0 {
+			inStock = false
+		}
+
 		valueStrings = append(valueStrings, fmt.Sprintf(
-			"($%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,TRUE,NOW(),NOW())",
+			"($%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d,NOW(),NOW())",
 			argIdx, argIdx+1, argIdx+2, argIdx+3, argIdx+4,
-			argIdx+5, argIdx+6, argIdx+7, argIdx+8, argIdx+9,
+			argIdx+5, argIdx+6, argIdx+7, argIdx+8, argIdx+9, argIdx+10,
 		))
 		args = append(args,
 			p.Name, p.Img, p.URL, p.Price, p.OldPrice,
-			currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID,
+			currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID, inStock,
 		)
-		argIdx += 10
+		argIdx += 11
 	}
 
 	if len(valueStrings) == 0 {
@@ -175,7 +180,7 @@ func upsertBatch(batch []markets.Product, catIDs map[string]int) error {
 			min_quantity     = EXCLUDED.min_quantity,
 			stock_quantity   = EXCLUDED.stock_quantity,
 			raw_specs        = EXCLUDED.raw_specs,
-			in_stock         = TRUE,
+			in_stock         = EXCLUDED.in_stock,
 			updated_at       = NOW()
 	`, strings.Join(valueStrings, ","))
 
@@ -199,6 +204,11 @@ func upsertSingle(p markets.Product, catIDs map[string]int) {
 		rawSpecsJSON, _ = json.Marshal(p.RawSpecs)
 	}
 
+	inStock := true
+	if p.StockQuantity.Valid && p.StockQuantity.Int64 == 0 {
+		inStock = false
+	}
+
 	_, err := db.DB.Exec(`
 		INSERT INTO products (
 			product_name, product_img, product_url,
@@ -206,7 +216,7 @@ func upsertSingle(p markets.Product, catIDs map[string]int) {
 			min_quantity, stock_quantity, raw_specs, category_id,
 			in_stock, created_at, updated_at
 		)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,NOW(),NOW())
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),NOW())
 		ON CONFLICT (product_name, category_id)
 		DO UPDATE SET
 			product_img      = EXCLUDED.product_img,
@@ -217,10 +227,10 @@ func upsertSingle(p markets.Product, catIDs map[string]int) {
 			min_quantity     = EXCLUDED.min_quantity,
 			stock_quantity   = EXCLUDED.stock_quantity,
 			raw_specs        = EXCLUDED.raw_specs,
-			in_stock         = TRUE,
+			in_stock         = EXCLUDED.in_stock,
 			updated_at       = NOW()
 	`, p.Name, p.Img, p.URL, p.Price, p.OldPrice,
-		currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID)
+		currency, p.MinQuantity, p.StockQuantity, rawSpecsJSON, categoryID, inStock)
 
 	if err != nil {
 		log.Printf("Error upserting %s: %v", p.Name, err)

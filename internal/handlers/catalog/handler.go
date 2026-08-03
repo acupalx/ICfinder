@@ -206,8 +206,9 @@ func CatalogHandler(c *gin.Context) {
 			MIN(p.product_id) AS id,
 			COALESCE(up.unified_name, p.product_name) AS name,
 			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
-			MIN(p.product_price::NUMERIC) AS min_price,
-			MAX(p.product_price::NUMERIC) AS max_price
+			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS min_price,
+			MAX(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) AS max_price,
+			BOOL_OR(p.in_stock) AS any_in_stock
 		FROM products p
 		LEFT JOIN unified_products up ON up.unified_id = p.unified_id
 		JOIN categories cat ON cat.category_id = p.category_id`
@@ -231,8 +232,9 @@ func CatalogHandler(c *gin.Context) {
 		WHERE %s
 		GROUP BY COALESCE(p.unified_id, -p.product_id), COALESCE(up.unified_name, p.product_name)
 		ORDER BY
-			(MIN(p.product_price::NUMERIC) IS NULL),
-			MIN(p.product_price::NUMERIC) ASC NULLS LAST
+			BOOL_OR(p.in_stock) DESC,
+			(MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) IS NULL),
+			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock) ASC NULLS LAST
 		LIMIT %d`,
 		baseSelect, shopJoin, strings.Join(whereClauses, " AND "), limit)
 
@@ -248,7 +250,7 @@ func CatalogHandler(c *gin.Context) {
 	for rows.Next() {
 		var p handlers.Product
 		var img sql.NullString
-		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &img, &p.PriceMin, &p.PriceMax, &p.InStock); err != nil {
 			log.Printf("CatalogHandler scan: %v", err)
 			continue
 		}
