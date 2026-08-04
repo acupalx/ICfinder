@@ -1,11 +1,11 @@
-.PHONY: run build test clean
+.PHONY: run build test clean db db-stop
 
 BINARY_NAME=icfinder
 MAIN_PATH=cmd/server/main.go
 
 .DEFAULT_GOAL := run
 
-run: build
+run: build db
 	@echo "Starting server..."
 	@echo "Check Upsert: http://localhost:8080/sync"
 	@echo "Main page:    http://localhost:8080/"
@@ -15,6 +15,17 @@ run: build
 build:
 	@echo "Building..."
 	go build -o $(BINARY_NAME) $(MAIN_PATH)
+
+db:
+	@docker compose up -d db 2>/dev/null || docker-compose up -d db 2>/dev/null || echo "Docker not available — assuming PostgreSQL is running locally"
+	@echo "Waiting for database..."
+	@for i in 1 2 3 4 5 6 7 8 9 10; do \
+		pg_isready -h localhost -p 5432 -q 2>/dev/null && break; \
+		sleep 1; \
+	done
+
+db-stop:
+	@docker compose down 2>/dev/null || docker-compose down 2>/dev/null || true
 
 test:
 	@echo "Running tests..."
