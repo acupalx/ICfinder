@@ -17,12 +17,19 @@ build:
 	go build -o $(BINARY_NAME) $(MAIN_PATH)
 
 db:
-	@docker compose up -d db 2>/dev/null || docker-compose up -d db 2>/dev/null || echo "Docker not available — assuming PostgreSQL is running locally"
+	@docker compose up -d db 2>/dev/null || docker-compose up -d db 2>/dev/null || echo "⚠ Docker not available — assuming PostgreSQL is running locally"
 	@echo "Waiting for database..."
 	@for i in 1 2 3 4 5 6 7 8 9 10; do \
-		pg_isready -h localhost -p 5432 -q 2>/dev/null && break; \
+		if pg_isready -h localhost -p 5432 -q 2>/dev/null; then \
+			echo "✓ Database is ready"; \
+			exit 0; \
+		fi; \
 		sleep 1; \
-	done
+	done; \
+	echo "✗ Database not reachable on localhost:5432"; \
+	echo "  Install Docker and run: make db"; \
+	echo "  Or start PostgreSQL manually"; \
+	exit 1
 
 db-stop:
 	@docker compose down 2>/dev/null || docker-compose down 2>/dev/null || true
