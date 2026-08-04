@@ -139,8 +139,8 @@ func queryVariants(where string, arg interface{}) []Variant {
 			p.product_id,
 			p.product_name,
 			COALESCE(p.product_img, ''),
-			p.product_oldprice::NUMERIC,
-			p.product_price::NUMERIC,
+			REGEXP_REPLACE(p.product_oldprice, '\s', '', 'g')::NUMERIC,
+			REGEXP_REPLACE(p.product_price, '\s', '', 'g')::NUMERIC,
 			COALESCE(p.in_stock, TRUE),
 			s.shop_name,
 			COALESCE(s.shop_icon, ''),
@@ -150,7 +150,7 @@ func queryVariants(where string, arg interface{}) []Variant {
 		JOIN shops s ON s.shop_id = cat.shop_id
 		WHERE ` + where + `
 		ORDER BY COALESCE(p.in_stock, TRUE) DESC,
-		         p.product_price::NUMERIC ASC NULLS LAST`
+		         REGEXP_REPLACE(p.product_price, '\s', '', 'g')::NUMERIC ASC NULLS LAST`
 
 	rows, err := db.DB.Query(query, arg)
 	if err != nil {

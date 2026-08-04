@@ -150,9 +150,9 @@ func doSearch(query string, selectedShops []string) ([]handlers.Product, error) 
 			MIN(p.product_id) AS id,
 			MIN(COALESCE(up.unified_name, p.product_name)) AS name,
 			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
-			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0) AS min_price,
-			MAX(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0) AS max_price,
-			COALESCE(BOOL_OR(p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0), false) AS any_in_stock
+			MIN(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS min_price,
+			MAX(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS max_price,
+			COALESCE(BOOL_OR(p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0), false) AS any_in_stock
 		FROM products p
 		LEFT JOIN unified_products up ON up.unified_id = p.unified_id
 		JOIN categories c ON c.category_id = p.category_id
@@ -160,7 +160,7 @@ func doSearch(query string, selectedShops []string) ([]handlers.Product, error) 
 		WHERE (%s)%s
 		GROUP BY UPPER(COALESCE(up.unified_name, p.product_name))
 		ORDER BY
-			MAX(CASE WHEN p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0 THEN 1 ELSE 0 END) DESC,
+			MAX(CASE WHEN p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0 THEN 1 ELSE 0 END) DESC,
 			CASE
 				WHEN UPPER(MIN(COALESCE(up.unified_name, p.product_name))) = UPPER(%s) THEN 0
 				WHEN UPPER(MIN(COALESCE(up.unified_name, p.product_name))) LIKE UPPER(%s) THEN 1
@@ -240,9 +240,9 @@ func vectorSearch(query string, selectedShops []string) ([]handlers.Product, err
 			MIN(p.product_id) AS id,
 			up.unified_name AS name,
 			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
-			MIN(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0) AS min_price,
-			MAX(NULLIF(p.product_price,'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0) AS max_price,
-			COALESCE(BOOL_OR(p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0), false) AS any_in_stock
+			MIN(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS min_price,
+			MAX(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS max_price,
+			COALESCE(BOOL_OR(p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0), false) AS any_in_stock
 		FROM unified_products up
 		JOIN products p ON p.unified_id = up.unified_id
 		JOIN categories c ON c.category_id = p.category_id
@@ -252,7 +252,7 @@ func vectorSearch(query string, selectedShops []string) ([]handlers.Product, err
 		  %s
 		GROUP BY up.unified_id, up.unified_name
 		ORDER BY
-			MAX(CASE WHEN p.in_stock AND NULLIF(p.product_price,'')::NUMERIC > 0 THEN 1 ELSE 0 END) DESC,
+			MAX(CASE WHEN p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0 THEN 1 ELSE 0 END) DESC,
 			up.embedding <=> $1::vector
 		LIMIT %d
 	`, shopFilter, maxSearchResults)

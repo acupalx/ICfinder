@@ -68,9 +68,14 @@ func NormalizeCategories() error {
 		}
 	}
 
-	// Stage 3: AI match via Ollama for remaining unmatched
+	// Stage 3: keyword match — segment overlap between category and normalized names
+	if err := normalizeByKeywords(); err != nil {
+		log.Printf("Normalize stage 3 (keywords) error: %v", err)
+	}
+
+	// Stage 4: AI match via Ollama for remaining unmatched
 	if err := normalizeWithAI(); err != nil {
-		log.Printf("Normalize stage 3 (AI) error: %v", err)
+		log.Printf("Normalize stage 4 (AI) error: %v", err)
 	}
 
 	var total, matched int
@@ -89,6 +94,160 @@ type unmatchedCat struct {
 type ncEntry struct {
 	id   int
 	name string
+}
+
+func extractWords(name string) map[string]bool {
+	parts := reWordSplit.Split(strings.ToLower(name), -1)
+	words := make(map[string]bool)
+	for _, w := range parts {
+		w = strings.TrimSpace(w)
+		if w == "" || len([]rune(w)) < 4 {
+			continue
+		}
+		words[w] = true
+		if strings.Contains(w, "-") {
+			words[strings.ReplaceAll(w, "-", "")] = true
+		}
+	}
+	return words
+}
+
+func leafPart(name string) string {
+	if idx := strings.LastIndex(name, "/"); idx >= 0 {
+		return strings.TrimSpace(name[idx+1:])
+	}
+	return name
+}
+
+func normalizeByKeywords() error {
+	rows, err := DB.Query(`
+		SELECT category_id, category_name
+		FROM categories
+		WHERE normalized_id IS NULL
+		ORDER BY category_id
+	`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var unmatched []unmatchedCat
+	for rows.Next() {
+		var c unmatchedCat
+		if rows.Scan(&c.id, &c.name) == nil {
+			unmatched = append(unmatched, c)
+		}
+	}
+
+	if len(unmatched) == 0 {
+		return nil
+	}
+
+	ncRows, err := DB.Query(`SELECT normalized_id, normalized_name FROM normalizedCategories ORDER BY normalized_id`)
+	if err != nil {
+		return err
+	}
+	defer ncRows.Close()
+
+	var existing []ncEntry
+	for ncRows.Next() {
+		var e ncEntry
+		if ncRows.Scan(&e.id, &e.name) == nil {
+			existing = append(existing, e)
+		}
+	}
+
+	type ncIndex struct {
+		id        int
+		name      string
+		words     map[string]bool
+		leafWords map[string]bool
+		depth     int
+		isParent  bool
+	}
+
+	var index []ncIndex
+	for _, e := range existing {
+		allWords := extractWords(e.name)
+		lw := extractWords(leafPart(e.name))
+		depth := len(strings.Split(e.name, "/"))
+		index = append(index, ncIndex{id: e.id, name: e.name, words: allWords, leafWords: lw, depth: depth})
+	}
+
+	// Mark parent categories so keyword matching only targets leaves
+	for i := range index {
+		prefix := index[i].name + "/"
+		for j := range index {
+			if i != j && strings.HasPrefix(index[j].name, prefix) {
+				index[i].isParent = true
+				break
+			}
+		}
+	}
+
+	matched := 0
+	for _, c := range unmatched {
+		catWords := extractWords(c.name)
+		catLeafWords := extractWords(leafPart(c.name))
+
+		bestScore := 0
+		bestDepth := 0
+		bestID := 0
+
+		for _, nc := range index {
+			if nc.isParent {
+				continue
+			}
+
+			score := 0
+			for w := range catWords {
+				if nc.words[w] {
+					score += 2
+					if nc.leafWords[w] {
+						score++
+					}
+				} else {
+					for nw := range nc.words {
+						if strings.Contains(nw, w) || strings.Contains(w, nw) {
+							score++
+							if nc.leafWords[nw] {
+								score++
+							}
+							break
+						}
+					}
+				}
+			}
+			for w := range catLeafWords {
+				if nc.leafWords[w] {
+					score += 2
+				} else {
+					for nw := range nc.leafWords {
+						if strings.Contains(nw, w) || strings.Contains(w, nw) {
+							score++
+							break
+						}
+					}
+				}
+			}
+
+			if score > bestScore || (score == bestScore && nc.depth > bestDepth) {
+				bestScore = score
+				bestDepth = nc.depth
+				bestID = nc.id
+			}
+		}
+
+		if bestScore >= 4 {
+			DB.Exec(`UPDATE categories SET normalized_id = $1 WHERE category_id = $2 AND normalized_id IS NULL`, bestID, c.id)
+			matched++
+		}
+	}
+
+	if matched > 0 {
+		log.Printf("Normalize stage 3 (keywords): matched %d categories", matched)
+	}
+	return nil
 }
 
 func buildTranslatePrompt() string {
@@ -159,11 +318,15 @@ func matchTranslatedName(name string, existing []ncEntry) *int {
 	}
 
 	// 3. Leaf contains/contained-by (handles "LiFePo4 акумулятори" vs "LiFePo4")
+	// Skip very short leaves (< 4 chars) to avoid false matches like "інше"
 	bestID := (*int)(nil)
 	bestLen := 0
 	for _, e := range existing {
 		eSegs := splitSegments(e.name)
 		eLeaf := eSegs[len(eSegs)-1]
+		if len([]rune(eLeaf)) < 4 || len([]rune(nameLeaf)) < 4 {
+			continue
+		}
 		if strings.Contains(nameLeaf, eLeaf) || strings.Contains(eLeaf, nameLeaf) {
 			if len(eLeaf) > bestLen {
 				bestLen = len(eLeaf)
@@ -176,8 +339,11 @@ func matchTranslatedName(name string, existing []ncEntry) *int {
 		return bestID
 	}
 
-	// 4. Any segment of input matches any leaf of existing
+	// 4. Any segment of input matches any leaf of existing (exact only, skip short)
 	for _, seg := range nameSegs {
+		if len([]rune(seg)) < 4 {
+			continue
+		}
 		for _, e := range existing {
 			eSegs := splitSegments(e.name)
 			eLeaf := eSegs[len(eSegs)-1]
@@ -373,6 +539,7 @@ func extractJSONArray(raw string) string {
 }
 
 var reObj = regexp.MustCompile(`\{[^{}]*\}`)
+var reWordSplit = regexp.MustCompile(`[\s/,;()]+`)
 
 
 var reThinkBlock = regexp.MustCompile(`(?s)<think>.*?</think>`)

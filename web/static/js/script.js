@@ -481,6 +481,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (e.target.classList.contains("cart-remove")) {
+      if (!confirm("Видалити товар з кошика?")) return;
       const id = e.target.dataset.id;
       let cart = JSON.parse(localStorage.getItem("cart")) || [];
       cart = cart.filter((item) => item.id !== id);
@@ -609,6 +610,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   clearBtn.addEventListener("click", () => {
+    if (!confirm("Очистити весь кошик?")) return;
     localStorage.removeItem("cart");
     updateCartBadge();
     renderCart();
