@@ -184,36 +184,9 @@ func CreateTables() error {
 		dielectric     VARCHAR(50),
 		form_factor    VARCHAR(100),
 		series         VARCHAR(100),
-		raw_merged     JSONB,
 		CONSTRAINT fk_ups_unified
 			FOREIGN KEY (unified_id)
 			REFERENCES unified_products(unified_id)
-			ON DELETE CASCADE
-	);
-
-	-- Per-product structured specs (for future AI extraction)
-	CREATE TABLE IF NOT EXISTS product_specs (
-		product_id     INT PRIMARY KEY,
-		manufacturer   VARCHAR(200),
-		part_family    VARCHAR(200),
-		package        VARCHAR(100),
-		voltage_min    NUMERIC(8,3),
-		voltage_max    NUMERIC(8,3),
-		current_max    NUMERIC(12,6),
-		power_max      NUMERIC(8,3),
-		pin_count      INT,
-		temp_min       INT,
-		temp_max       INT,
-		frequency      NUMERIC(15,3),
-		capacitance    VARCHAR(50),
-		resistance     VARCHAR(50),
-		tolerance      VARCHAR(50),
-		dielectric     VARCHAR(50),
-		form_factor    VARCHAR(100),
-		series         VARCHAR(100),
-		CONSTRAINT fk_product_specs_product
-			FOREIGN KEY (product_id)
-			REFERENCES products(product_id)
 			ON DELETE CASCADE
 	);
 
@@ -223,9 +196,8 @@ func CreateTables() error {
 	CREATE INDEX IF NOT EXISTS idx_products_in_stock  ON products(in_stock);
 	CREATE INDEX IF NOT EXISTS idx_products_raw_specs ON products USING gin(raw_specs);
 	CREATE INDEX IF NOT EXISTS idx_categories_shop    ON categories(shop_id);
-	CREATE INDEX IF NOT EXISTS idx_product_specs_manufacturer ON product_specs(manufacturer);
-	CREATE INDEX IF NOT EXISTS idx_product_specs_part_family  ON product_specs(part_family);
-	CREATE INDEX IF NOT EXISTS idx_product_specs_package      ON product_specs(package);
+	CREATE INDEX IF NOT EXISTS idx_unified_specs_manufacturer ON unified_product_specs(manufacturer);
+	CREATE INDEX IF NOT EXISTS idx_unified_specs_package      ON unified_product_specs(package);
 
 	CREATE INDEX IF NOT EXISTS idx_unified_name_trgm
 		ON unified_products USING gin (unified_name gin_trgm_ops);

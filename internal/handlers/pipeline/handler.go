@@ -137,6 +137,23 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			}
 		}
 
+		if stepSet["specs"] {
+			sse.log("── Extract Specs ──")
+			if err := db.BuildSpecsKeyMapping(); err != nil {
+				sse.log(fmt.Sprintf("Specs key mapping error: %v", err))
+				sse.stepError("specs")
+			} else {
+				sse.log("Key mapping done, filling unified specs...")
+				if err := db.FillUnifiedSpecs(); err != nil {
+					sse.log(fmt.Sprintf("Fill specs error: %v", err))
+					sse.stepError("specs")
+				} else {
+					sse.log("Specs extraction done")
+					sse.stepDone("specs")
+				}
+			}
+		}
+
 		elapsed := time.Since(startTime)
 		log.Printf("Sync pipeline done in %s", elapsed)
 		onDone()

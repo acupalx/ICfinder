@@ -337,6 +337,20 @@
           </div>
         </div>
 
+        <div class="step-card">
+          <div class="step-header" onclick="toggleStep('specs')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-specs"
+              checked
+              onclick="event.stopPropagation()"
+            />
+            <span class="step-label">Extract Specs</span>
+            <span class="step-badge" id="badge-specs"></span>
+          </div>
+        </div>
+
         <button class="btn-run" id="btn-run" onclick="runSync()">
           Run selected
         </button>
@@ -400,6 +414,8 @@
           cfg.steps.push("unify");
         if (document.getElementById("check-embeddings").checked)
           cfg.steps.push("embeddings");
+        if (document.getElementById("check-specs").checked)
+          cfg.steps.push("specs");
         return cfg;
       }
 
@@ -411,7 +427,7 @@
       }
 
       function clearBadges() {
-        ["scrape", "normalize", "reset_unified", "unify", "embeddings"].forEach((s) => {
+        ["scrape", "normalize", "reset_unified", "unify", "embeddings", "specs"].forEach((s) => {
           const el = document.getElementById("badge-" + s);
           if (el) {
             el.className = "step-badge";
