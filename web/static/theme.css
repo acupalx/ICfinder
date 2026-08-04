@@ -1,0 +1,54 @@
+:root {
+  /* ── Brand ── */
+  --color-header: #1c2b4a;
+  --color-header-hover: #253a5e;
+  --color-accent: #2979ff;
+  --color-accent-hover: #1565c0;
+  --color-accent-light: #e8f1ff;
+
+  /* ── Surfaces ── */
+  --color-page: #f0f2f5;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8f9fb;
+
+  /* ── Text ── */
+  --color-text: #1a1d2e;
+  --color-text-secondary: #5c6370;
+  --color-text-muted: #8c919a;
+  --color-text-on-header: #ffffff;
+  --color-text-on-header-muted: #8fa0be;
+
+  /* ── Borders ── */
+  --color-border: #dfe2e7;
+  --color-border-hover: #c0c6d0;
+
+  /* ── Semantic ── */
+  --color-price: #1b8a2e;
+  --color-danger: #c62828;
+  --color-danger-light: #ffeaea;
+  --color-success-light: #e8f5ea;
+
+  /* ── Shadows ── */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+  /* ── Layout ── */
+  --header-height: 56px;
+  --shop-bar-height: 44px;
+  --sidebar-width: 260px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 20px;
+
+  /* ── Typography ── */
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+}

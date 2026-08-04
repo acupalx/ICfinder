@@ -1,107 +1,115 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Basic HTML Structure</title>
+    <title>ICFinder — Пошук електронних компонентів</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/theme.css" />
     <link rel="stylesheet" href="/static/style.css" />
-    <script src="/static/js/script.js"></script>
-    <script src="/static/js/priceComparison.js"></script>
   </head>
   <body>
-    <!-- Catalog sidebar -->
-    <button id="catalog-toggle" class="catalog-toggle" type="button" aria-label="Каталог">
-      <span class="catalog-toggle-icon">☰</span>
-      <span class="catalog-toggle-label">Каталог</span>
-    </button>
-
-    <aside id="catalog-sidebar" class="catalog-sidebar" aria-hidden="true">
-      <div class="catalog-sidebar-header">
-        <span class="catalog-sidebar-title">Каталог</span>
-        <button id="catalog-sidebar-close" class="catalog-sidebar-close" type="button" aria-label="Закрити">✕</button>
-      </div>
-      <ul id="catalog-list" class="catalog-list">
-        <li class="catalog-loading">Завантаження…</li>
-      </ul>
-    </aside>
-    <div id="catalog-backdrop" class="catalog-backdrop" hidden></div>
-
-    <div class="container">
-      <div class="title">
-        <h1>Welcome to Bench co. project</h1>
-      </div>
-
-      <div class="search">
-        <form action="/search" method="get" class="search_field">
-          <input
-            type="search"
-            id="search-box"
-            name="q"
-            placeholder="   Search..."
-          />
+    <header class="header">
+      <div class="header-inner">
+        <button class="header-menu-btn" id="menu-toggle" type="button" aria-label="Меню">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <a href="/" class="header-logo">ICFinder</a>
+        <form class="header-search" id="search-form" action="/search" method="get">
+          <svg class="header-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="search-input" name="q" placeholder="Пошук компонентів..." autocomplete="off" />
         </form>
+        <button class="header-cart-btn" id="cart-toggle" type="button" aria-label="Кошик">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="header-cart-badge" id="cart-badge"></span>
+        </button>
       </div>
+    </header>
 
-      <div id="shops-filter" class="shops-filter">
-        {{ range .shops }}
-        <label class="shop-checkbox">
-          <input type="checkbox" value="{{ . }}" />
-          <span>{{ . }}</span>
-        </label>
-        {{ end }}
-      </div>
-
-      <div class="cart-actions">
-        <button id="check-cart" class="check-cart">Переглянути список</button>
-        <button id="open-compare-btn" class="check-cart" style="background:#2d6a4f;">Порівняти ціни</button>
-        <button id="clear-cart" class="clear-cart">Очистити список</button>
-      </div>
-
-      <div id="compare-panel" class="compare-panel">
-        <div class="compare-panel-header">
-          <span>Оптимізація покупки</span>
-          <button id="compare-panel-close" class="compare-panel-close">✕</button>
-        </div>
-        <div class="compare-controls">
-          <div class="compare-modes">
-            <button class="compare-mode-btn active" data-mode="smart">Оптимально (Recommended)</button>
-            <button class="compare-mode-btn" data-mode="lowest">Найнижча можлива</button>
-            <button class="compare-mode-btn" data-mode="1">1 магазин</button>
-            <button class="compare-mode-btn" data-mode="custom">Своя кількість</button>
-          </div>
-          <div id="custom-shops-row" class="custom-shops-row" style="display:none">
-            <label>Кількість магазинів:</label>
-            <input type="number" id="custom-shops-count" min="1" max="20" value="2" />
-          </div>
-          <div class="shipping-row">
-            <label>Вартість доставки з магазину:</label>
-            <input type="number" id="shipping-cost" min="0" value="100" step="10" /> грн
-          </div>
-          <button id="compare-run-btn" class="compare-run-btn">Розрахувати</button>
-        </div>
-        <div id="compare-result" class="compare-result"></div>
-        <button id="compare-apply-btn" class="compare-apply-btn" style="display:none">Застосувати до списку</button>
-      </div>
-
-      <div id="cart-output" class="cart-grid" style="display: none"></div>
-
-      <div id="cart-total-bar" class="cart-total-bar" style="display: none">
-        <div class="cart-total-inner">
-          <span class="cart-total-label">Загальна сума:</span>
-          <span id="cart-total-value" class="cart-total-value">—</span>
-        </div>
-        <p id="cart-total-note" class="cart-total-note"></p>
-      </div>
+    <div class="shop-bar" id="shops-filter">
+      {{ range .shops }}
+      <label class="shop-chip">
+        <input type="checkbox" value="{{ . }}" />
+        <span>{{ . }}</span>
+      </label>
+      {{ end }}
     </div>
 
-    <div id="overlay" class="overlay">
-      <div class="popup">
-        <h6 id="hint" class="search_hint">
-          Напишіть який продукт ви бажаєте знайти!
-        </h6>
-        <div id="results" class="results-grid"></div>
-      </div>
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">Каталог</div>
+        <ul class="catalog-tree" id="catalog-tree">
+          <li class="catalog-loading">Завантаження…</li>
+        </ul>
+      </aside>
+      <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+      <main class="content">
+        <div class="welcome" id="welcome-view">
+          <div class="welcome-inner">
+            <h1 class="welcome-title">ICFinder</h1>
+            <p class="welcome-sub">Агрегатор електронних компонентів</p>
+            <p class="welcome-hint">Скористайтесь пошуком або оберіть категорію</p>
+          </div>
+        </div>
+
+        <div class="products-view" id="products-view" style="display:none">
+          <div class="products-header">
+            <h2 id="products-title"></h2>
+            <span class="products-count" id="products-count"></span>
+          </div>
+          <div class="product-grid" id="product-grid"></div>
+        </div>
+
+        <div class="cart-view" id="cart-view" style="display:none">
+          <div class="cart-header">
+            <h2>Кошик</h2>
+            <div class="cart-actions">
+              <button class="btn btn-accent" id="open-compare-btn">Порівняти ціни</button>
+              <button class="btn btn-outline-danger" id="clear-cart">Очистити</button>
+            </div>
+          </div>
+
+          <div id="compare-panel" class="compare-panel">
+            <div class="compare-panel-header">
+              <span>Оптимізація покупки</span>
+              <button id="compare-panel-close" class="compare-panel-close">✕</button>
+            </div>
+            <div class="compare-controls">
+              <div class="compare-modes">
+                <button class="compare-mode-btn active" data-mode="smart">Оптимально</button>
+                <button class="compare-mode-btn" data-mode="lowest">Найнижча ціна</button>
+                <button class="compare-mode-btn" data-mode="1">1 магазин</button>
+                <button class="compare-mode-btn" data-mode="custom">Своя к-сть</button>
+              </div>
+              <div id="custom-shops-row" class="custom-shops-row" style="display:none">
+                <label>Кількість магазинів:</label>
+                <input type="number" id="custom-shops-count" min="1" max="20" value="2" />
+              </div>
+              <div class="shipping-row">
+                <label>Доставка з магазину:</label>
+                <input type="number" id="shipping-cost" min="0" value="100" step="10" /> грн
+              </div>
+              <button class="btn btn-accent" id="compare-run-btn">Розрахувати</button>
+            </div>
+            <div id="compare-result" class="compare-result"></div>
+            <button id="compare-apply-btn" class="compare-apply-btn" style="display:none">Застосувати</button>
+          </div>
+
+          <div id="cart-grid" class="cart-grid"></div>
+
+          <div id="cart-total-bar" class="cart-total-bar" style="display:none">
+            <div class="cart-total-inner">
+              <span class="cart-total-label">Загальна сума:</span>
+              <span id="cart-total-value" class="cart-total-value">—</span>
+            </div>
+            <p id="cart-total-note" class="cart-total-note"></p>
+          </div>
+        </div>
+      </main>
     </div>
+
+    <script src="/static/js/script.js"></script>
+    <script src="/static/js/priceComparison.js"></script>
   </body>
 </html>
