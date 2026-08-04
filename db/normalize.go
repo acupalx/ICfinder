@@ -91,30 +91,108 @@ type ncEntry struct {
 	name string
 }
 
-func buildSystemPrompt(existing []ncEntry) string {
-	var sb strings.Builder
-	sb.WriteString(`You classify electronic component categories.
+func buildTranslatePrompt() string {
+	return `Translate electronic component category slugs to Ukrainian names.
 
-INPUT: numbered category names (often URL slugs in transliterated Ukrainian).
-OUTPUT: ONLY a JSON array, nothing else. No text before or after. No markdown.
+INPUT: numbered URL slugs (transliterated Ukrainian, separated by " / " for hierarchy).
+OUTPUT: {"results":[{"i":0,"name":"Українська назва"},...]}
 
-Rules:
-- If a category matches an existing one, return: {"i":0,"match":123}
-- If no match, return a NEW Ukrainian name: {"i":1,"new":"Датчики температури"}
-- "match" is ONLY the integer id. "new" is ONLY a string name. Never both.
-- Translate URL slugs to Ukrainian: "datchiki-temperaturi" → "Датчики температури"
-- Unknown/numeric categories → "Інше"
-- Use "/" for hierarchy: "Оптоелектроніка/Дисплеї"
+Transliteration rules:
+- zdnuvach = З'єднувач, kondesatori = Конденсатори, rezistori = Резистори
+- svtlododi = Світлодіоди, mkroskhemi = Мікросхеми, zapobzhniki = Запобіжники
+- koaksialnrf = Коаксіальні РЧ, signaln = Сигнальні, promislov = Промислові
+- dzherela-zvuku = Джерела звуку, akustichn = Акустичні, pzoperetvoryuvach = П'єзоперетворювач
+- krugl = Круглі, pererivniki = Переривники, trimach = Тримачі
+- shtekern = Штекерні, planki = Планки, gnzda = Гнізда, kabeln = Кабельні
+- nakonechniki = Наконечники, zolovan = Ізольовані, nezolovan = Неізольовані
+- zatiskn = Затискні, vtulki = Втулки, payaln = Паяльні, shtifti = Штифти
+- rastr = Растр, rastrov = Растрові, audo = Аудіо, vdeo = Відео
+- Hyphens separate words. "/" separates hierarchy levels.
+- If input is already in Ukrainian, keep as-is.
+- Unknown/garbage → "Інше"
 
-Example output (this exact format, no extra text):
-[{"i":0,"match":42},{"i":1,"new":"Світлодіоди"},{"i":2,"match":7}]
+Examples:
+Input: 0: zdnuvach / zdnuvach-audo-vdeo / zdnuvach-jack
+Output: {"results":[{"i":0,"name":"З'єднувач/З'єднувач аудіо-відео/З'єднувач Jack"}]}
 
-Existing normalized categories:
-`)
-	for _, e := range existing {
-		fmt.Fprintf(&sb, "%d: %s\n", e.id, e.name)
+Input: 0: zapobzhniki--pererivniki / zapobzhniki-5x20mm
+Output: {"results":[{"i":0,"name":"Запобіжники-переривники/Запобіжники 5x20мм"}]}
+
+Input: 0: Конденсатори керамічні
+Output: {"results":[{"i":0,"name":"Конденсатори керамічні"}]}`
+}
+
+func splitSegments(name string) []string {
+	var segs []string
+	for _, s := range strings.Split(name, "/") {
+		s = strings.TrimSpace(s)
+		if s != "" {
+			segs = append(segs, strings.ToLower(s))
+		}
 	}
-	return sb.String()
+	return segs
+}
+
+func matchTranslatedName(name string, existing []ncEntry) *int {
+	nameLower := strings.ToLower(strings.TrimSpace(name))
+	if nameLower == "" || nameLower == "інше" {
+		return nil
+	}
+
+	// 1. Exact full match
+	for _, e := range existing {
+		if strings.ToLower(e.name) == nameLower {
+			return &e.id
+		}
+	}
+
+	nameSegs := splitSegments(name)
+	nameLeaf := nameSegs[len(nameSegs)-1]
+
+	// 2. Exact leaf match
+	for _, e := range existing {
+		eSegs := splitSegments(e.name)
+		eLeaf := eSegs[len(eSegs)-1]
+		if eLeaf == nameLeaf {
+			return &e.id
+		}
+	}
+
+	// 3. Leaf contains/contained-by (handles "LiFePo4 акумулятори" vs "LiFePo4")
+	bestID := (*int)(nil)
+	bestLen := 0
+	for _, e := range existing {
+		eSegs := splitSegments(e.name)
+		eLeaf := eSegs[len(eSegs)-1]
+		if strings.Contains(nameLeaf, eLeaf) || strings.Contains(eLeaf, nameLeaf) {
+			if len(eLeaf) > bestLen {
+				bestLen = len(eLeaf)
+				id := e.id
+				bestID = &id
+			}
+		}
+	}
+	if bestID != nil {
+		return bestID
+	}
+
+	// 4. Any segment of input matches any leaf of existing
+	for _, seg := range nameSegs {
+		for _, e := range existing {
+			eSegs := splitSegments(e.name)
+			eLeaf := eSegs[len(eSegs)-1]
+			if seg == eLeaf {
+				return &e.id
+			}
+		}
+	}
+
+	return nil
+}
+
+type translateResult struct {
+	I    int    `json:"i"`
+	Name string `json:"name"`
 }
 
 func normalizeWithAI() error {
@@ -141,7 +219,7 @@ func normalizeWithAI() error {
 		log.Println("Normalize stage 3 (AI): nothing to match")
 		return nil
 	}
-	log.Printf("Normalize stage 3 (AI): %d categories to match", len(unmatched))
+	log.Printf("Normalize stage 3 (AI): %d categories to translate & match", len(unmatched))
 
 	ncRows, err := DB.Query(`SELECT normalized_id, normalized_name FROM normalizedCategories ORDER BY normalized_id`)
 	if err != nil {
@@ -157,15 +235,10 @@ func normalizeWithAI() error {
 		}
 	}
 
-	ncLookup := map[int]string{}
-	for _, e := range existing {
-		ncLookup[e.id] = e.name
-	}
+	systemPrompt := buildTranslatePrompt()
 
-	systemPrompt := buildSystemPrompt(existing)
-	systemChanged := false
-
-	const batchSize = 3
+	matched, created := 0, 0
+	const batchSize = 10
 	for i := 0; i < len(unmatched); i += batchSize {
 		end := i + batchSize
 		if end > len(unmatched) {
@@ -173,18 +246,12 @@ func normalizeWithAI() error {
 		}
 		batch := unmatched[i:end]
 
-		if systemChanged {
-			systemPrompt = buildSystemPrompt(existing)
-			systemChanged = false
-		}
-
 		var userMsg strings.Builder
 		for j, c := range batch {
 			fmt.Fprintf(&userMsg, "%d: %s\n", j, c.name)
 		}
 
 		log.Printf("── AI batch %d-%d/%d ──", i+1, end, len(unmatched))
-		log.Printf("REQUEST:\n%s", userMsg.String())
 
 		response, err := callOllamaChat(systemPrompt, userMsg.String())
 		if err != nil {
@@ -192,107 +259,124 @@ func normalizeWithAI() error {
 			continue
 		}
 
-		log.Printf("RESPONSE: %s", response)
+		cleaned := extractJSONArray(response)
 
-		var results []aiResult
-
-		cleaned := strings.TrimSpace(response)
-		if strings.HasPrefix(cleaned, "```") {
-			lines := strings.Split(cleaned, "\n")
-			var jsonLines []string
-			inBlock := false
-			for _, l := range lines {
-				if strings.HasPrefix(l, "```") {
-					inBlock = !inBlock
-					continue
-				}
-				if inBlock {
-					jsonLines = append(jsonLines, l)
-				}
-			}
-			cleaned = strings.Join(jsonLines, "\n")
-		}
-
-		// Extract JSON array even if surrounded by text
-		if idx := strings.Index(cleaned, "["); idx >= 0 {
-			if end := strings.LastIndex(cleaned, "]"); end > idx {
-				cleaned = cleaned[idx : end+1]
-			}
-		}
-
+		var results []translateResult
 		if err := json.Unmarshal([]byte(cleaned), &results); err != nil {
-			// Fallback: try to parse individual objects with regex
-			results = parseAIResultsFallback(cleaned)
+			// Fallback: try regex extraction
+			for _, objStr := range reObj.FindAllString(cleaned, -1) {
+				var r translateResult
+				if json.Unmarshal([]byte(objStr), &r) == nil && r.Name != "" {
+					results = append(results, r)
+				}
+			}
 			if len(results) == 0 {
-				log.Printf("AI parse error: %v", err)
+				log.Printf("  parse error: %v (%.200s)", err, response)
 				continue
 			}
-			log.Printf("  (parsed %d results via fallback)", len(results))
 		}
 
 		for _, r := range results {
-			if r.I < 0 || r.I >= len(batch) {
+			if r.I < 0 || r.I >= len(batch) || r.Name == "" {
 				continue
 			}
 			cat := batch[r.I]
 
-			if r.Match != nil {
-				ncName := ncLookup[*r.Match]
-				if ncName == "" {
-					log.Printf("  [%d] %q → SKIP (NC id=%d not found)", r.I, cat.name, *r.Match)
-					continue
-				}
-				DB.Exec(`UPDATE categories SET normalized_id = $1 WHERE category_id = $2 AND normalized_id IS NULL`, *r.Match, cat.id)
-				log.Printf("  [%d] %q → NC #%d %q", r.I, cat.name, *r.Match, ncName)
-			} else if r.New != "" {
+			if ncID := matchTranslatedName(r.Name, existing); ncID != nil {
+				DB.Exec(`UPDATE categories SET normalized_id = $1 WHERE category_id = $2 AND normalized_id IS NULL`, *ncID, cat.id)
+				log.Printf("  [%d] %q → %q → NC #%d", r.I, cat.name, r.Name, *ncID)
+				matched++
+			} else {
 				var ncID int
 				err := DB.QueryRow(`
 					INSERT INTO normalizedCategories (normalized_name)
 					VALUES ($1)
 					ON CONFLICT (normalized_name) DO UPDATE SET normalized_name = EXCLUDED.normalized_name
 					RETURNING normalized_id
-				`, r.New).Scan(&ncID)
+				`, r.Name).Scan(&ncID)
 				if err != nil {
-					log.Printf("  [%d] %q → ERROR creating NC %q: %v", r.I, cat.name, r.New, err)
+					log.Printf("  [%d] %q → ERROR creating %q: %v", r.I, cat.name, r.Name, err)
 					continue
 				}
 				DB.Exec(`UPDATE categories SET normalized_id = $1 WHERE category_id = $2 AND normalized_id IS NULL`, ncID, cat.id)
-				log.Printf("  [%d] %q → NEW NC #%d %q", r.I, cat.name, ncID, r.New)
-
-				existing = append(existing, ncEntry{ncID, r.New})
-				ncLookup[ncID] = r.New
-				systemChanged = true
+				log.Printf("  [%d] %q → %q → NEW NC #%d", r.I, cat.name, r.Name, ncID)
+				existing = append(existing, ncEntry{ncID, r.Name})
+				created++
 			}
 		}
 	}
 
+	log.Printf("Normalize stage 3 (AI): matched %d to existing, created %d new", matched, created)
 	return nil
+}
+
+func extractJSONArray(raw string) string {
+	// Strip think blocks (closed and unclosed) to get the "answer" part
+	stripped := reThinkBlock.ReplaceAllString(raw, "")
+	stripped = reUnclosedThink.ReplaceAllString(stripped, "")
+	stripped = strings.TrimSpace(stripped)
+
+	// Try the stripped version first; if empty, search the full text
+	candidates := []string{stripped, raw}
+	for _, s := range candidates {
+		if s == "" {
+			continue
+		}
+
+		// Check if it's a wrapper object like {"results":[...]}
+		var wrapper map[string]json.RawMessage
+		if json.Unmarshal([]byte(strings.TrimSpace(s)), &wrapper) == nil {
+			for _, key := range []string{"results", "result", "data", "output"} {
+				if v, ok := wrapper[key]; ok && len(v) > 0 && v[0] == '[' {
+					return string(v)
+				}
+			}
+			if len(wrapper) == 1 {
+				for _, v := range wrapper {
+					if len(v) > 0 && v[0] == '[' {
+						return string(v)
+					}
+				}
+			}
+		}
+
+		// Already a valid array
+		trimmed := strings.TrimSpace(s)
+		if len(trimmed) > 0 && trimmed[0] == '[' {
+			if endIdx := strings.LastIndex(trimmed, "]"); endIdx >= 0 {
+				return trimmed[:endIdx+1]
+			}
+		}
+
+		// Find the last complete [...] in the text
+		lastClose := strings.LastIndex(s, "]")
+		if lastClose < 0 {
+			continue
+		}
+		depth := 0
+		for i := lastClose; i >= 0; i-- {
+			if s[i] == ']' {
+				depth++
+			} else if s[i] == '[' {
+				depth--
+				if depth == 0 {
+					candidate := s[i : lastClose+1]
+					var test []json.RawMessage
+					if json.Unmarshal([]byte(candidate), &test) == nil {
+						return candidate
+					}
+				}
+			}
+		}
+	}
+	return stripped
 }
 
 var reObj = regexp.MustCompile(`\{[^{}]*\}`)
 
-type aiResult struct {
-	I     int    `json:"i"`
-	Match *int   `json:"match"`
-	New   string `json:"new"`
-}
 
-func parseAIResultsFallback(raw string) []aiResult {
-	var results []aiResult
-	seen := map[int]bool{}
-
-	for _, objStr := range reObj.FindAllString(raw, -1) {
-		var r aiResult
-		if json.Unmarshal([]byte(objStr), &r) == nil && !seen[r.I] {
-			if r.Match != nil || r.New != "" {
-				seen[r.I] = true
-				results = append(results, r)
-			}
-		}
-	}
-
-	return results
-}
+var reThinkBlock = regexp.MustCompile(`(?s)<think>.*?</think>`)
+var reUnclosedThink = regexp.MustCompile(`(?s)<think>.*`)
 
 func callOllamaChat(system, user string) (string, error) {
 	messages := []map[string]string{
@@ -301,13 +385,30 @@ func callOllamaChat(system, user string) (string, error) {
 	}
 
 	reqBody, _ := json.Marshal(map[string]interface{}{
-		"model":    "gpt-oss:20b",
+		"model":    "qwen:32b",
 		"stream":   false,
+		"format": map[string]interface{}{
+			"type": "object",
+			"properties": map[string]interface{}{
+				"results": map[string]interface{}{
+					"type": "array",
+					"items": map[string]interface{}{
+						"type": "object",
+						"properties": map[string]interface{}{
+							"i":    map[string]string{"type": "integer"},
+							"name": map[string]string{"type": "string"},
+						},
+						"required": []string{"i", "name"},
+					},
+				},
+			},
+			"required": []string{"results"},
+		},
 		"messages": messages,
 		"options": map[string]interface{}{
 			"temperature": 0,
-			"num_ctx":     16384,
-			"num_keep":    -1,
+			"num_ctx":     4096,
+			"num_predict": 2048,
 		},
 	})
 
@@ -320,13 +421,22 @@ func callOllamaChat(system, user string) (string, error) {
 
 	raw, _ := io.ReadAll(resp.Body)
 
+	if resp.StatusCode != 200 {
+		return "", fmt.Errorf("ollama HTTP %d: %s", resp.StatusCode, string(raw))
+	}
+
 	var chat struct {
 		Message struct {
 			Content string `json:"content"`
 		} `json:"message"`
+		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &chat); err != nil {
-		return "", fmt.Errorf("ollama unmarshal: %w", err)
+		return "", fmt.Errorf("ollama unmarshal: %w (raw: %.200s)", err, string(raw))
 	}
+	if chat.Error != "" {
+		return "", fmt.Errorf("ollama error: %s", chat.Error)
+	}
+
 	return chat.Message.Content, nil
 }

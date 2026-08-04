@@ -274,6 +274,16 @@ func GetShops() ([]string, error) {
 	return shops, nil
 }
 
+func ResetNormalizedCategories() error {
+	if _, err := DB.Exec(`UPDATE categories SET normalized_id = NULL`); err != nil {
+		return fmt.Errorf("clear category mappings: %w", err)
+	}
+	if _, err := DB.Exec(`DELETE FROM normalizedCategories`); err != nil {
+		return fmt.Errorf("delete normalized categories: %w", err)
+	}
+	return nil
+}
+
 func SeedNormalizedCategories() error {
 	data, err := os.ReadFile("db/normalized_categories.json")
 	if err != nil {

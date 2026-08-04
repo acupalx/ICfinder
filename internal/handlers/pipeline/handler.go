@@ -104,6 +104,17 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			}
 		}
 
+		if stepSet["reset_normalized"] {
+			sse.log("── Reset Normalized Categories ──")
+			if err := db.ResetNormalizedCategories(); err != nil {
+				sse.log(fmt.Sprintf("Reset normalized error: %v", err))
+				sse.stepError("reset_normalized")
+			} else {
+				sse.log("Normalized categories reset done")
+				sse.stepDone("reset_normalized")
+			}
+		}
+
 		if stepSet["reset_unified"] {
 			sse.log("── Reset Unified ──")
 			if err := ResetUnified(sse); err != nil {

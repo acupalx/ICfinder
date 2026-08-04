@@ -1,0 +1,19 @@
+[
+  "manufacturer",
+  "part_family",
+  "package",
+  "voltage_min",
+  "voltage_max",
+  "current_max",
+  "power_max",
+  "pin_count",
+  "temp_min",
+  "temp_max",
+  "frequency",
+  "capacitance",
+  "resistance",
+  "tolerance",
+  "dielectric",
+  "form_factor",
+  "series"
+]

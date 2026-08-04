@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!feasible) continue;
 
         const usedShops = new Set(assignments.map(a => a.shopName));
-        const shippingTotal = (usedShops.size - 1) * shippingCost;
+        const shippingTotal = usedShops.size * shippingCost;
         const grandTotal = productTotal + shippingTotal;
 
         if (!bestPlan || grandTotal < bestPlan.grandTotal) {
@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const shopEntries = Object.entries(byShop);
     const productTotal = plan.productTotal ?? plan.total;
     const usedShopCount = plan.shopCount ?? shopEntries.length;
-    const shippingTotal = plan.shippingTotal ?? (usedShopCount - 1) * shippingCost;
+    const shippingTotal = plan.shippingTotal ?? usedShopCount * shippingCost;
     const grandTotal = productTotal + shippingTotal;
 
     let html = `<div class="compare-result-shops">`;
@@ -262,13 +262,10 @@ document.addEventListener("DOMContentLoaded", function () {
         <strong>${productTotal.toFixed(2)} ₴</strong>
       </div>`;
 
-    if (usedShopCount > 1) {
-      html += `
-        <div class="compare-breakdown">
-          Доставка: ${usedShopCount} магазин(ів) × ${shippingCost} ₴ = ${shippingTotal.toFixed(2)} ₴
-          (перший магазин безкоштовно, +${shippingCost} ₴ за кожен додатковий)
-        </div>`;
-    }
+    html += `
+      <div class="compare-breakdown">
+        Доставка: ${usedShopCount} магазин(ів) × ${shippingCost} ₴ = ${shippingTotal.toFixed(2)} ₴
+      </div>`;
 
     html += `
       <div class="compare-grand-total" style="font-size:18px; border-top: 3px solid #2d6a4f;">

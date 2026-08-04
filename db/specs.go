@@ -24,12 +24,14 @@ func isDescriptionKey(key string) bool {
 	return descriptionKeys[key]
 }
 
-var specsColumns = []string{
-	"manufacturer", "part_family", "package",
-	"voltage_min", "voltage_max", "current_max", "power_max",
-	"pin_count", "temp_min", "temp_max", "frequency",
-	"capacitance", "resistance", "tolerance", "dielectric",
-	"form_factor", "series",
+var specsColumns []string
+
+func loadSpecsColumns() error {
+	data, err := os.ReadFile("db/specs_columns.json")
+	if err != nil {
+		return fmt.Errorf("read specs_columns.json: %w", err)
+	}
+	return json.Unmarshal(data, &specsColumns)
 }
 
 type SpecKeyMapping struct {
@@ -64,6 +66,10 @@ func saveSpecsMapping(mappings []SpecKeyMapping) error {
 }
 
 func BuildSpecsKeyMapping() error {
+	if err := loadSpecsColumns(); err != nil {
+		return err
+	}
+
 	existing, _ := loadSpecsMapping()
 	if existing == nil {
 		existing = map[string]string{}
@@ -117,30 +123,24 @@ func BuildSpecsKeyMapping() error {
 	log.Printf("Specs mapping: %d keys total, %d unmapped — sending to AI", len(allKeys), len(unmapped))
 
 	colList := strings.Join(specsColumns, ", ")
-	systemPrompt := fmt.Sprintf(`You map raw product spec keys to normalized database columns.
+	systemPrompt := fmt.Sprintf(`Map product spec keys to database columns. Output ONLY JSON.
 
-INPUT: numbered spec key names (Ukrainian or transliterated).
-OUTPUT: ONLY a JSON array. No text before or after. No markdown.
-
-Available columns: %s
+Columns: %s
 
 Rules:
-- If a key maps to a column, return: {"i":0,"col":"manufacturer"}
-- If a key does NOT map to any column, return: {"i":0,"col":"skip"}
-- "col" is ONLY one of the column names listed above, or "skip". Nothing else.
-- Keys about voltage/напруга: if it's a single value, map to voltage_max. If range, map both.
-- Keys about power/потужність: map to power_max
-- Keys about temperature/температура: map to temp_max (or temp_min if it says min/мін)
-- Keys about current/струм: map to current_max
-- Keys about pins/контакти: map to pin_count
-- "Виробник" = manufacturer, "Корпус"/"Типорозмір" = package, "Серія" = series
-- "Точність"/"ТКО" = tolerance, "Діелектрик" = dielectric
-- "Ємність" = capacitance, "Номінал" for resistors = resistance
-- Description/text keys = skip. If a key name is a long sentence or describes a measurement method rather than a spec name, skip it.
-- "Опис"/"Назва"/"Код"/"Артикул"/"Категорія"/"Наявність"/"УКТЗЕД"/"Примітка" = skip
-- If a key contains a full measurement with units (like "Напруга колектор-емітер Uceo, В"), map it to the closest column (voltage_max).
+- Maps to column → {"i":0,"col":"manufacturer"}
+- No match → {"i":0,"col":"skip"}
+- voltage/напруга → voltage_max. power/потужність → power_max
+- temperature/температура → temp_max (temp_min if min/мін)
+- current/струм → current_max. pins/контакти → pin_count
+- Виробник=manufacturer, Корпус/Типорозмір=package, Серія=series
+- Точність/ТКО=tolerance, Діелектрик=dielectric
+- Ємність=capacitance, Номінал(resistors)=resistance
+- Опис/Назва/Код/Артикул/Категорія/Наявність/УКТЗЕД/Примітка = skip
+- Long text keys = skip
+- Do NOT explain. Output ONLY the JSON object.
 
-Example: [{"i":0,"col":"manufacturer"},{"i":1,"col":"skip"},{"i":2,"col":"package"}]
+Example: {"results":[{"i":0,"col":"manufacturer"},{"i":1,"col":"skip"},{"i":2,"col":"package"}]}
 `, colList)
 
 	const batchSize = 10
@@ -173,16 +173,11 @@ Example: [{"i":0,"col":"manufacturer"},{"i":1,"col":"skip"},{"i":2,"col":"packag
 		}
 
 		var results []specAIResult
-		cleaned := strings.TrimSpace(response)
-		if idx := strings.Index(cleaned, "["); idx >= 0 {
-			if endIdx := strings.LastIndex(cleaned, "]"); endIdx > idx {
-				cleaned = cleaned[idx : endIdx+1]
-			}
-		}
+		cleaned := extractJSONArray(response)
 		if err := json.Unmarshal([]byte(cleaned), &results); err != nil {
 			results = parseSpecResultsDirect(cleaned)
 			if len(results) == 0 {
-				log.Printf("AI parse error: %v", err)
+				log.Printf("AI parse error: %v (response: %.200s)", err, response)
 				continue
 			}
 		}
@@ -259,6 +254,12 @@ func parseNumericValue(s string) (float64, bool) {
 }
 
 func FillUnifiedSpecs() error {
+	if len(specsColumns) == 0 {
+		if err := loadSpecsColumns(); err != nil {
+			return err
+		}
+	}
+
 	mapping, err := loadSpecsMapping()
 	if err != nil {
 		return fmt.Errorf("load mapping: %w (run BuildSpecsKeyMapping first)", err)
