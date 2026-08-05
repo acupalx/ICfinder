@@ -10,20 +10,24 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
 type sseWriter struct {
+	mu sync.Mutex
 	w  io.Writer
 	fl http.Flusher
 }
 
 func (s *sseWriter) send(v interface{}) {
 	data, _ := json.Marshal(v)
+	s.mu.Lock()
 	fmt.Fprintf(s.w, "data: %s\n\n", data)
 	s.fl.Flush()
+	s.mu.Unlock()
 }
 
 func (s *sseWriter) log(text string) {
@@ -79,17 +83,23 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 				scraperNames = filtered
 			}
 
+			var wg sync.WaitGroup
 			for _, name := range scraperNames {
-				sse.log(fmt.Sprintf("Starting scraper: %s", name))
-				scraper := markets.Registry[name]
-				categories, products := scraper.ScrapAll()
-				sse.log(fmt.Sprintf("%s: %d categories, %d products", name, len(categories), len(products)))
-				if len(products) > 0 {
-					sse.log(fmt.Sprintf("Upserting %s…", name))
-					upsert.UpsertAll(name, categories, products)
-					sse.log(fmt.Sprintf("%s upsert done", name))
-				}
+				wg.Add(1)
+				go func(name string) {
+					defer wg.Done()
+					sse.log(fmt.Sprintf("Starting scraper: %s", name))
+					scraper := markets.Registry[name]
+					categories, products := scraper.ScrapAll()
+					sse.log(fmt.Sprintf("%s: %d categories, %d products", name, len(categories), len(products)))
+					if len(products) > 0 {
+						sse.log(fmt.Sprintf("Upserting %s…", name))
+						upsert.UpsertAll(name, categories, products)
+						sse.log(fmt.Sprintf("%s upsert done", name))
+					}
+				}(name)
 			}
+			wg.Wait()
 			sse.stepDone("scrape")
 		}
 
