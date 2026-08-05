@@ -5,6 +5,9 @@ services:
     build: .
     ports:
       - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
     depends_on:
       db:
         condition: service_healthy   # wait until DB passes healthcheck
@@ -14,7 +17,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 1234
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
       POSTGRES_DB: icfinder
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d icfinder"]

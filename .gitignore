@@ -1,3 +1,4 @@
 icfinder
 *.exe
 db/specs_key_mapping.json
+.env

@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"regexp"
+
 	_ "github.com/lib/pq"
 	"log"
 	"os"
@@ -34,6 +36,19 @@ func LoadConfig(filename string) (*Config, error) {
 	decoder := json.NewDecoder(file)
 	if err := decoder.Decode(&cfg); err != nil {
 		return nil, err
+	}
+
+	if v := os.Getenv("DB_HOST"); v != "" {
+		cfg.Database.Host = v
+	}
+	if v := os.Getenv("DB_USER"); v != "" {
+		cfg.Database.User = v
+	}
+	if v := os.Getenv("DB_PASSWORD"); v != "" {
+		cfg.Database.Password = v
+	}
+	if v := os.Getenv("DB_NAME"); v != "" {
+		cfg.Database.DBName = v
 	}
 
 	return &cfg, nil
@@ -83,7 +98,10 @@ func ensureDatabase(cfg *Config) error {
 		return fmt.Errorf("check database existence: %w", err)
 	}
 	if !exists {
-		_, err = tmp.Exec("CREATE DATABASE " + cfg.Database.DBName)
+		if !regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`).MatchString(cfg.Database.DBName) {
+			return fmt.Errorf("invalid database name: %q", cfg.Database.DBName)
+		}
+		_, err = tmp.Exec(fmt.Sprintf("CREATE DATABASE %q", cfg.Database.DBName))
 		if err != nil {
 			return fmt.Errorf("create database: %w", err)
 		}

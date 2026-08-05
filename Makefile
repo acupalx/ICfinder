@@ -10,7 +10,7 @@ run: build db
 	@echo "Check Upsert: http://localhost:8080/sync"
 	@echo "Main page:    http://localhost:8080/"
 	@echo
-	./$(BINARY_NAME)
+	DB_PASSWORD=$${DB_PASSWORD:-1234} ./$(BINARY_NAME)
 
 build:
 	@echo "Building..."
