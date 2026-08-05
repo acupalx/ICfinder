@@ -1,19 +1,24 @@
-.PHONY: run build test clean db db-stop
+.PHONY: run build build-prod test clean db db-stop
 
 BINARY_NAME=icfinder
-MAIN_PATH=cmd/server/main.go
+MAIN_PATH=./cmd/server/
 
 .DEFAULT_GOAL := run
 
 run: build db
-	@echo "Starting server..."
-	@echo "Check Upsert: http://localhost:8080/sync"
-	@echo "Main page:    http://localhost:8080/"
+	@echo "Starting server (debug mode)..."
+	@echo "Sync pipeline: http://localhost:8080/sync"
+	@echo "Unify review:  http://localhost:8080/unify"
+	@echo "Main page:     http://localhost:8080/"
 	@echo
 	DB_PASSWORD=$${DB_PASSWORD:-1234} ./$(BINARY_NAME)
 
 build:
-	@echo "Building..."
+	@echo "Building (debug)..."
+	go build -tags debug -o $(BINARY_NAME) $(MAIN_PATH)
+
+build-prod:
+	@echo "Building (production)..."
 	go build -o $(BINARY_NAME) $(MAIN_PATH)
 
 db:

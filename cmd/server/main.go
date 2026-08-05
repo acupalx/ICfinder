@@ -5,9 +5,7 @@ import (
 	"ICFinder/internal"
 	"ICFinder/internal/cache"
 	"ICFinder/internal/handlers/catalog"
-	"ICFinder/internal/handlers/pipeline"
 	"ICFinder/internal/handlers/product"
-	"ICFinder/internal/handlers/review"
 	"ICFinder/internal/handlers/search"
 	"fmt"
 	"log"
@@ -43,10 +41,7 @@ func main() {
 	server.LoadHTMLGlob("./web/static/*.html")
 	cache.RefreshShops()
 
-	server.GET("/sync", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "sync.html", gin.H{"shops": internal.RegistryOrder})
-	})
-	server.GET("/api/sync", pipeline.SyncHandler(cache.RefreshShops))
+	registerDebugRoutes(server)
 
 	server.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "main.html", gin.H{"shops": cache.Shops})
@@ -59,20 +54,6 @@ func main() {
 	server.GET("/api/catalog", catalog.CatalogHandler)
 	server.GET("/search", search.Handler)
 	server.GET("/product/*name", product.PageHandler)
-
-	api := server.Group("/api/unify")
-	{
-		api.GET("/groups", review.GetGroupsHandler)
-		api.GET("/group/:id", review.GetGroupByIDHandler)
-		api.GET("/similar/:id", review.GetSimilarHandler)
-		api.POST("/approve/:id", review.ApproveHandler)
-		api.POST("/add-product", review.AddProductHandler)
-		api.POST("/merge", review.MergeHandler)
-		api.DELETE("/product/:product_id/from/:unified_id", review.RemoveProductHandler)
-	}
-	server.GET("/unify", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "unify.html", nil)
-	})
 
 	log.Println("Server starting on http://localhost:8080")
 	if err := server.Run(":8080"); err != nil {

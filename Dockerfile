@@ -20,9 +20,9 @@ WORKDIR /app
 
 COPY --from=builder /app/app .
 
-# копіюємо статичні файли (ВАЖЛИВО, бо у тебе HTML)
 COPY ./web ./web
 COPY ./cmd/server/config.json ./cmd/server/config.json
+COPY ./db/*.json ./db/
 
 EXPOSE 8080
 
