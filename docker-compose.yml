@@ -13,8 +13,10 @@ services:
         condition: service_healthy   # wait until DB passes healthcheck
 
   db:
-    image: pgvector/pgvector:pg15   # ← replaces postgres:15
+    image: pgvector/pgvector:pg15   
     restart: always
+    ports:
+      - "5432:5432"                 
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
