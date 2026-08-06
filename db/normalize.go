@@ -401,7 +401,7 @@ func normalizeWithAI() error {
 
 	systemPrompt := buildTranslatePrompt()
 
-	matched, created := 0, 0
+	matched := 0
 	const batchSize = 10
 	for i := 0; i < len(unmatched); i += batchSize {
 		end := i + batchSize
@@ -451,26 +451,12 @@ func normalizeWithAI() error {
 				log.Printf("  [%d] %q → %q → NC #%d", r.I, cat.name, r.Name, *ncID)
 				matched++
 			} else {
-				var ncID int
-				err := DB.QueryRow(`
-					INSERT INTO normalizedCategories (normalized_name)
-					VALUES ($1)
-					ON CONFLICT (normalized_name) DO UPDATE SET normalized_name = EXCLUDED.normalized_name
-					RETURNING normalized_id
-				`, r.Name).Scan(&ncID)
-				if err != nil {
-					log.Printf("  [%d] %q → ERROR creating %q: %v", r.I, cat.name, r.Name, err)
-					continue
-				}
-				DB.Exec(`UPDATE categories SET normalized_id = $1 WHERE category_id = $2 AND normalized_id IS NULL`, ncID, cat.id)
-				log.Printf("  [%d] %q → %q → NEW NC #%d", r.I, cat.name, r.Name, ncID)
-				existing = append(existing, ncEntry{ncID, r.Name})
-				created++
+				log.Printf("  [%d] %q → %q → no match, skipping", r.I, cat.name, r.Name)
 			}
 		}
 	}
 
-	log.Printf("Normalize stage 3 (AI): matched %d to existing, created %d new", matched, created)
+	log.Printf("Normalize stage 4 (AI): matched %d to existing", matched)
 	return nil
 }
 

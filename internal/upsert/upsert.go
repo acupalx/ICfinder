@@ -264,6 +264,26 @@ func DisableMissingProducts(shopID int, names []string) {
 	}
 }
 
+func deduplicateByURL(products []internal.Product) []internal.Product {
+	seen := make(map[string]bool, len(products))
+	deduped := make([]internal.Product, 0, len(products))
+	skipped := 0
+	for _, p := range products {
+		if p.URL != "" {
+			if seen[p.URL] {
+				skipped++
+				continue
+			}
+			seen[p.URL] = true
+		}
+		deduped = append(deduped, p)
+	}
+	if skipped > 0 {
+		log.Printf("Dedup by URL: removed %d same-shop duplicates (kept %d)", skipped, len(deduped))
+	}
+	return deduped
+}
+
 func UpsertAll(shopName string, categories []internal.ParsedCategory, products []internal.Product) {
 	if len(products) == 0 {
 		return
@@ -273,6 +293,7 @@ func UpsertAll(shopName string, categories []internal.ParsedCategory, products [
 
 	catIDs := UpsertCategories(shopID, categories)
 
+	products = deduplicateByURL(products)
 	UpsertProducts(products, catIDs)
 
 	productNames := make([]string, len(products))

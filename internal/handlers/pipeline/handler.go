@@ -103,17 +103,6 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			sse.stepDone("scrape")
 		}
 
-		if stepSet["normalize"] {
-			sse.log("── Normalize Categories ──")
-			if err := db.NormalizeCategories(); err != nil {
-				sse.log(fmt.Sprintf("NormalizeCategories error: %v", err))
-				sse.stepError("normalize")
-			} else {
-				sse.log("NormalizeCategories done")
-				sse.stepDone("normalize")
-			}
-		}
-
 		if stepSet["reset_normalized"] {
 			sse.log("── Reset Normalized Categories ──")
 			if err := db.ResetNormalizedCategories(); err != nil {
@@ -122,6 +111,17 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			} else {
 				sse.log("Normalized categories reset done")
 				sse.stepDone("reset_normalized")
+			}
+		}
+
+		if stepSet["normalize"] {
+			sse.log("── Normalize Categories ──")
+			if err := db.NormalizeCategories(); err != nil {
+				sse.log(fmt.Sprintf("NormalizeCategories error: %v", err))
+				sse.stepError("normalize")
+			} else {
+				sse.log("NormalizeCategories done")
+				sse.stepDone("normalize")
 			}
 		}
 

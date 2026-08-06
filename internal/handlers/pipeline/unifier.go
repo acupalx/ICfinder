@@ -15,9 +15,10 @@ type UnifierStats struct {
 }
 
 type unifyProd struct {
-	id     int
-	name   string
-	shopID int
+	id           int
+	name         string
+	shopID       int
+	normalizedID *int
 }
 
 var tokenSplitter = regexp.MustCompile(`[\s,;()/]+`)
@@ -56,7 +57,7 @@ func isPartLike(s string) bool {
 
 func loadUnmappedProducts() ([]unifyProd, error) {
 	rows, err := db.DB.Query(`
-		SELECT p.product_id, p.product_name, c.shop_id
+		SELECT p.product_id, p.product_name, c.shop_id, c.normalized_id
 		FROM products p
 		JOIN categories c ON c.category_id = p.category_id
 		WHERE p.unified_id IS NULL
@@ -70,7 +71,7 @@ func loadUnmappedProducts() ([]unifyProd, error) {
 	var products []unifyProd
 	for rows.Next() {
 		var p unifyProd
-		if err := rows.Scan(&p.id, &p.name, &p.shopID); err != nil {
+		if err := rows.Scan(&p.id, &p.name, &p.shopID, &p.normalizedID); err != nil {
 			continue
 		}
 		products = append(products, p)
@@ -78,12 +79,34 @@ func loadUnmappedProducts() ([]unifyProd, error) {
 	return products, nil
 }
 
+func pickNormalizedID(prods []unifyProd) *int {
+	counts := map[int]int{}
+	for _, p := range prods {
+		if p.normalizedID != nil {
+			counts[*p.normalizedID]++
+		}
+	}
+	if len(counts) == 0 {
+		return nil
+	}
+	bestID, bestCount := 0, 0
+	for id, c := range counts {
+		if c > bestCount {
+			bestID = id
+			bestCount = c
+		}
+	}
+	return &bestID
+}
+
 func createUnifiedGroup(name string, prods []unifyProd) (int, int) {
+	ncID := pickNormalizedID(prods)
+
 	var unifiedID int
 	err := db.DB.QueryRow(`
-		INSERT INTO unified_products (unified_name, unified_status)
-		VALUES ($1, false) RETURNING unified_id
-	`, name).Scan(&unifiedID)
+		INSERT INTO unified_products (unified_name, unified_status, normalized_id)
+		VALUES ($1, false, $2) RETURNING unified_id
+	`, name, ncID).Scan(&unifiedID)
 	if err != nil {
 		log.Printf("create group error: %v", err)
 		return 0, 0
@@ -132,62 +155,8 @@ func ResetUnified(sse *sseWriter) error {
 	return nil
 }
 
-func deduplicateProducts(sse *sseWriter) {
-	total := 0
-
-	res, err := db.DB.Exec(`
-		DELETE FROM products
-		WHERE product_id IN (
-			SELECT p1.product_id
-			FROM products p1
-			JOIN products p2 ON p1.product_url = p2.product_url
-			JOIN categories c1 ON c1.category_id = p1.category_id
-			JOIN categories c2 ON c2.category_id = p2.category_id
-			WHERE c1.shop_id = c2.shop_id
-			  AND p1.product_id > p2.product_id
-			  AND p1.product_url IS NOT NULL
-			  AND p1.product_url != ''
-		)
-	`)
-	if err != nil {
-		sse.log(fmt.Sprintf("Dedup by URL error: %v", err))
-	} else {
-		n, _ := res.RowsAffected()
-		total += int(n)
-	}
-
-	res, err = db.DB.Exec(`
-		DELETE FROM products
-		WHERE product_id IN (
-			SELECT p1.product_id
-			FROM products p1
-			JOIN products p2 ON UPPER(TRIM(p1.product_name)) = UPPER(TRIM(p2.product_name))
-			JOIN categories c1 ON c1.category_id = p1.category_id
-			JOIN categories c2 ON c2.category_id = p2.category_id
-			WHERE c1.shop_id = c2.shop_id
-			  AND p1.product_id > p2.product_id
-		)
-	`)
-	if err != nil {
-		sse.log(fmt.Sprintf("Dedup by name error: %v", err))
-	} else {
-		n, _ := res.RowsAffected()
-		total += int(n)
-	}
-
-	if total > 0 {
-		sse.log(fmt.Sprintf("Dedup: removed %d same-shop duplicate products", total))
-	} else {
-		sse.log("Dedup: no same-shop duplicates found")
-	}
-}
-
 func RunUnifier(sse *sseWriter) (UnifierStats, error) {
 	var stats UnifierStats
-
-	// Deduplicate same-shop products before unifying
-	sse.log("Dedup: removing same-shop duplicates…")
-	deduplicateProducts(sse)
 
 	var total, unmapped int
 	db.DB.QueryRow(`SELECT COUNT(*) FROM products`).Scan(&total)
@@ -532,10 +501,11 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 	var stats UnifierStats
 
 	rows, err := db.DB.Query(`
-		SELECT product_id, product_name
-		FROM products
-		WHERE unified_id IS NULL
-		ORDER BY product_id
+		SELECT p.product_id, p.product_name, c.normalized_id
+		FROM products p
+		JOIN categories c ON c.category_id = p.category_id
+		WHERE p.unified_id IS NULL
+		ORDER BY p.product_id
 	`)
 	if err != nil {
 		return stats, err
@@ -543,13 +513,14 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 	defer rows.Close()
 
 	type soloProd struct {
-		id   int
-		name string
+		id           int
+		name         string
+		normalizedID *int
 	}
 	var remaining []soloProd
 	for rows.Next() {
 		var p soloProd
-		if err := rows.Scan(&p.id, &p.name); err != nil {
+		if err := rows.Scan(&p.id, &p.name, &p.normalizedID); err != nil {
 			continue
 		}
 		remaining = append(remaining, p)
@@ -564,9 +535,9 @@ func createSoloEntries(sse *sseWriter) (UnifierStats, error) {
 	for i, p := range remaining {
 		var unifiedID int
 		err := db.DB.QueryRow(`
-			INSERT INTO unified_products (unified_name, unified_status)
-			VALUES ($1, false) RETURNING unified_id
-		`, p.name).Scan(&unifiedID)
+			INSERT INTO unified_products (unified_name, unified_status, normalized_id)
+			VALUES ($1, false, $2) RETURNING unified_id
+		`, p.name, p.normalizedID).Scan(&unifiedID)
 		if err != nil {
 			continue
 		}

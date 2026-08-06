@@ -231,6 +231,15 @@ func CreateTables() error {
 	ALTER TABLE unified_products ADD COLUMN IF NOT EXISTS embedding vector(768);
 	CREATE INDEX IF NOT EXISTS idx_unified_validated ON unified_products(validated);
 
+	-- normalized_id on unified_products for direct category lookup
+	ALTER TABLE unified_products ADD COLUMN IF NOT EXISTS normalized_id INT;
+	DO $$ BEGIN
+		ALTER TABLE unified_products ADD CONSTRAINT fk_unified_normalized
+			FOREIGN KEY (normalized_id) REFERENCES normalizedCategories(normalized_id) ON DELETE SET NULL;
+	EXCEPTION WHEN duplicate_object THEN NULL;
+	END $$;
+	CREATE INDEX IF NOT EXISTS idx_unified_normalized ON unified_products(normalized_id);
+
 	-- unified_id on products directly (replaces product_unified_map)
 	ALTER TABLE products ADD COLUMN IF NOT EXISTS unified_id INT;
 	DO $$ BEGIN

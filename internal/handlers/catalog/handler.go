@@ -36,12 +36,10 @@ func CategoriesHandler(c *gin.Context) {
 			COALESCE(cnt.cnt, 0) AS cnt
 		FROM normalizedCategories nc
 		LEFT JOIN (
-			SELECT cat.normalized_id,
-			       COUNT(DISTINCT COALESCE(p.unified_id, -p.product_id)) AS cnt
-			FROM categories cat
-			JOIN products p ON p.category_id = cat.category_id
-			WHERE cat.normalized_id IS NOT NULL
-			GROUP BY cat.normalized_id
+			SELECT up.normalized_id, COUNT(*) AS cnt
+			FROM unified_products up
+			WHERE up.normalized_id IS NOT NULL
+			GROUP BY up.normalized_id
 		) cnt ON cnt.normalized_id = nc.normalized_id
 		ORDER BY nc.normalized_name
 	`)
@@ -203,17 +201,16 @@ func CatalogHandler(c *gin.Context) {
 
 	baseSelect := `
 		SELECT
-			MIN(p.product_id) AS id,
-			COALESCE(up.unified_name, p.product_name) AS name,
+			up.unified_id AS id,
+			up.unified_name AS name,
 			(array_agg(p.product_img ORDER BY p.product_id) FILTER (WHERE p.product_img IS NOT NULL))[1] AS img,
 			MIN(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS min_price,
 			MAX(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) AS max_price,
 			COALESCE(BOOL_OR(p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0), false) AS any_in_stock
-		FROM products p
-		LEFT JOIN unified_products up ON up.unified_id = p.unified_id
-		JOIN categories cat ON cat.category_id = p.category_id`
+		FROM unified_products up
+		JOIN products p ON p.unified_id = up.unified_id`
 
-	whereClauses := []string{fmt.Sprintf("cat.normalized_id IN (%s)", strings.Join(catPlaceholders, ","))}
+	whereClauses := []string{fmt.Sprintf("up.normalized_id IN (%s)", strings.Join(catPlaceholders, ","))}
 
 	shopJoin := ""
 	if len(selectedShops) > 0 {
@@ -223,14 +220,14 @@ func CatalogHandler(c *gin.Context) {
 			args = append(args, shop)
 			argID++
 		}
-		shopJoin = " JOIN shops s ON s.shop_id = cat.shop_id"
+		shopJoin = " JOIN categories cat ON cat.category_id = p.category_id JOIN shops s ON s.shop_id = cat.shop_id"
 		whereClauses = append(whereClauses, fmt.Sprintf("s.shop_name IN (%s)", strings.Join(placeholders, ",")))
 	}
 
 	finalSQL := fmt.Sprintf(`
 		%s%s
 		WHERE %s
-		GROUP BY COALESCE(p.unified_id, -p.product_id), COALESCE(up.unified_name, p.product_name)
+		GROUP BY up.unified_id, up.unified_name
 		ORDER BY
 			MAX(CASE WHEN p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0 THEN 1 ELSE 0 END) DESC,
 			MIN(NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC) FILTER (WHERE p.in_stock AND NULLIF(REGEXP_REPLACE(p.product_price, '\s', '', 'g'),'')::NUMERIC > 0) ASC NULLS LAST
