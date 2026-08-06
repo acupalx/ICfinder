@@ -6,5 +6,14 @@
         "password": "",
         "dbname": "icfinder",
         "sslmode": "disable"
+    },
+    "llm": {
+        "provider": "ollama",
+        "url": "http://localhost:11434",
+        "model": "qwen:32b",
+        "embedding_model": "nomic-embed-text",
+        "temperature": 0,
+        "ctx_size": 4096,
+        "max_tokens": 2048
     }
 }

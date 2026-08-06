@@ -1,68 +1,12 @@
 package db
 
 import (
-	"bytes"
-	"encoding/json"
+	"ICFinder/db/llm"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"strconv"
 	"strings"
 )
-
-type OllamaBatchEmbedRequest struct {
-	Model string   `json:"model"`
-	Input []string `json:"input"`
-}
-
-type OllamaBatchEmbedResponse struct {
-	Embeddings [][]float64 `json:"embeddings"`
-}
-
-func getBatchEmbeddings(texts []string) ([][]float64, error) {
-	reqBody, err := json.Marshal(OllamaBatchEmbedRequest{
-		Model: "nomic-embed-text",
-		Input: texts,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := http.Post(
-		"http://localhost:11434/api/embed",
-		"application/json",
-		bytes.NewBuffer(reqBody),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("ollama request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read response: %w", err)
-	}
-
-	if resp.StatusCode != 200 {
-		preview := string(body)
-		if len(preview) > 300 {
-			preview = preview[:300]
-		}
-		return nil, fmt.Errorf("ollama HTTP %d: %s", resp.StatusCode, preview)
-	}
-
-	var embedResp OllamaBatchEmbedResponse
-	if err := json.Unmarshal(body, &embedResp); err != nil {
-		return nil, fmt.Errorf("parse response: %w", err)
-	}
-
-	if len(embedResp.Embeddings) == 0 {
-		return nil, fmt.Errorf("ollama returned 0 embeddings for %d inputs", len(texts))
-	}
-
-	return embedResp.Embeddings, nil
-}
 
 func floatArrayToStrings(arr []float64) []string {
 	result := make([]string, len(arr))
@@ -101,9 +45,9 @@ func GenerateEmbeddings() error {
 		return nil
 	}
 
-	_, err = getBatchEmbeddings([]string{products[0].Name})
+	_, err = llm.LLM.Embed([]string{products[0].Name})
 	if err != nil {
-		return fmt.Errorf("ollama test failed (is it running? is nomic-embed-text pulled?): %w", err)
+		return fmt.Errorf("embedding test failed: %w", err)
 	}
 
 	const batchSize = 200
@@ -122,7 +66,7 @@ func GenerateEmbeddings() error {
 			names[j] = p.Name
 		}
 
-		embeddings, err := getBatchEmbeddings(names)
+		embeddings, err := llm.LLM.Embed(names)
 		if err != nil {
 			log.Printf("Batch %d-%d failed: %v", i, end, err)
 			errors += len(batch)

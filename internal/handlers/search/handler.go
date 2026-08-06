@@ -2,12 +2,10 @@ package search
 
 import (
 	"ICFinder/db"
+	"ICFinder/db/llm"
 	"ICFinder/internal/handlers"
-	"bytes"
 	"database/sql"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -22,45 +20,15 @@ const (
 	maxSearchResults             = 100
 )
 
-type ollamaEmbedRequest struct {
-	Model  string `json:"model"`
-	Prompt string `json:"prompt"`
-}
-
-type ollamaEmbedResponse struct {
-	Embedding []float64 `json:"embedding"`
-}
-
 func getQueryEmbedding(query string) ([]float64, error) {
-	reqBody, err := json.Marshal(ollamaEmbedRequest{
-		Model:  "nomic-embed-text",
-		Prompt: query,
-	})
+	embeddings, err := llm.LLM.Embed([]string{query})
 	if err != nil {
 		return nil, err
 	}
-
-	resp, err := http.Post(
-		"http://localhost:11434/api/embeddings",
-		"application/json",
-		bytes.NewBuffer(reqBody),
-	)
-	if err != nil {
-		return nil, err
+	if len(embeddings) == 0 {
+		return nil, nil
 	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var embedResp ollamaEmbedResponse
-	if err := json.Unmarshal(body, &embedResp); err != nil {
-		return nil, err
-	}
-
-	return embedResp.Embedding, nil
+	return embeddings[0], nil
 }
 
 func floatArrayToStrings(arr []float64) []string {

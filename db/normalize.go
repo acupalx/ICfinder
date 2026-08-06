@@ -1,12 +1,10 @@
 package db
 
 import (
-	"bytes"
+	"ICFinder/db/llm"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"regexp"
 	"strings"
 )
@@ -73,7 +71,7 @@ func NormalizeCategories() error {
 		log.Printf("Normalize stage 3 (keywords) error: %v", err)
 	}
 
-	// Stage 4: AI match via Ollama for remaining unmatched
+	// Stage 4: AI match for remaining unmatched
 	if err := normalizeWithAI(); err != nil {
 		log.Printf("Normalize stage 4 (AI) error: %v", err)
 	}
@@ -419,13 +417,13 @@ func normalizeWithAI() error {
 
 		log.Printf("── AI batch %d-%d/%d ──", i+1, end, len(unmatched))
 
-		response, err := callOllamaChat(systemPrompt, userMsg.String())
+		response, err := llm.LLM.Chat(systemPrompt, userMsg.String(), llm.TranslateSchema())
 		if err != nil {
 			log.Printf("AI error: %v", err)
 			continue
 		}
 
-		cleaned := extractJSONArray(response)
+		cleaned := llm.ExtractJSONArray(response)
 
 		var results []translateResult
 		if err := json.Unmarshal([]byte(cleaned), &results); err != nil {
@@ -476,134 +474,5 @@ func normalizeWithAI() error {
 	return nil
 }
 
-func extractJSONArray(raw string) string {
-	// Strip think blocks (closed and unclosed) to get the "answer" part
-	stripped := reThinkBlock.ReplaceAllString(raw, "")
-	stripped = reUnclosedThink.ReplaceAllString(stripped, "")
-	stripped = strings.TrimSpace(stripped)
-
-	// Try the stripped version first; if empty, search the full text
-	candidates := []string{stripped, raw}
-	for _, s := range candidates {
-		if s == "" {
-			continue
-		}
-
-		// Check if it's a wrapper object like {"results":[...]}
-		var wrapper map[string]json.RawMessage
-		if json.Unmarshal([]byte(strings.TrimSpace(s)), &wrapper) == nil {
-			for _, key := range []string{"results", "result", "data", "output"} {
-				if v, ok := wrapper[key]; ok && len(v) > 0 && v[0] == '[' {
-					return string(v)
-				}
-			}
-			if len(wrapper) == 1 {
-				for _, v := range wrapper {
-					if len(v) > 0 && v[0] == '[' {
-						return string(v)
-					}
-				}
-			}
-		}
-
-		// Already a valid array
-		trimmed := strings.TrimSpace(s)
-		if len(trimmed) > 0 && trimmed[0] == '[' {
-			if endIdx := strings.LastIndex(trimmed, "]"); endIdx >= 0 {
-				return trimmed[:endIdx+1]
-			}
-		}
-
-		// Find the last complete [...] in the text
-		lastClose := strings.LastIndex(s, "]")
-		if lastClose < 0 {
-			continue
-		}
-		depth := 0
-		for i := lastClose; i >= 0; i-- {
-			if s[i] == ']' {
-				depth++
-			} else if s[i] == '[' {
-				depth--
-				if depth == 0 {
-					candidate := s[i : lastClose+1]
-					var test []json.RawMessage
-					if json.Unmarshal([]byte(candidate), &test) == nil {
-						return candidate
-					}
-				}
-			}
-		}
-	}
-	return stripped
-}
-
 var reObj = regexp.MustCompile(`\{[^{}]*\}`)
 var reWordSplit = regexp.MustCompile(`[\s/,;()]+`)
-
-
-var reThinkBlock = regexp.MustCompile(`(?s)<think>.*?</think>`)
-var reUnclosedThink = regexp.MustCompile(`(?s)<think>.*`)
-
-func callOllamaChat(system, user string) (string, error) {
-	messages := []map[string]string{
-		{"role": "system", "content": system},
-		{"role": "user", "content": user},
-	}
-
-	reqBody, _ := json.Marshal(map[string]interface{}{
-		"model":    "qwen:32b",
-		"stream":   false,
-		"format": map[string]interface{}{
-			"type": "object",
-			"properties": map[string]interface{}{
-				"results": map[string]interface{}{
-					"type": "array",
-					"items": map[string]interface{}{
-						"type": "object",
-						"properties": map[string]interface{}{
-							"i":    map[string]string{"type": "integer"},
-							"name": map[string]string{"type": "string"},
-						},
-						"required": []string{"i", "name"},
-					},
-				},
-			},
-			"required": []string{"results"},
-		},
-		"messages": messages,
-		"options": map[string]interface{}{
-			"temperature": 0,
-			"num_ctx":     4096,
-			"num_predict": 2048,
-		},
-	})
-
-	resp, err := http.Post("http://localhost:11434/api/chat",
-		"application/json", bytes.NewBuffer(reqBody))
-	if err != nil {
-		return "", fmt.Errorf("ollama http: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raw, _ := io.ReadAll(resp.Body)
-
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("ollama HTTP %d: %s", resp.StatusCode, string(raw))
-	}
-
-	var chat struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-		Error string `json:"error"`
-	}
-	if err := json.Unmarshal(raw, &chat); err != nil {
-		return "", fmt.Errorf("ollama unmarshal: %w (raw: %.200s)", err, string(raw))
-	}
-	if chat.Error != "" {
-		return "", fmt.Errorf("ollama error: %s", chat.Error)
-	}
-
-	return chat.Message.Content, nil
-}

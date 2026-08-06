@@ -1,6 +1,7 @@
 package db
 
 import (
+	"ICFinder/db/llm"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -166,14 +167,14 @@ Example: {"results":[{"i":0,"col":"manufacturer"},{"i":1,"col":"skip"},{"i":2,"c
 
 		log.Printf("── Specs mapping batch %d-%d/%d ──", i+1, end, len(unmapped))
 
-		response, err := callOllamaChat(systemPrompt, userMsg.String())
+		response, err := llm.LLM.Chat(systemPrompt, userMsg.String(), llm.SpecsSchema())
 		if err != nil {
 			log.Printf("AI error: %v", err)
 			continue
 		}
 
 		var results []specAIResult
-		cleaned := extractJSONArray(response)
+		cleaned := llm.ExtractJSONArray(response)
 		if err := json.Unmarshal([]byte(cleaned), &results); err != nil {
 			results = parseSpecResultsDirect(cleaned)
 			if len(results) == 0 {

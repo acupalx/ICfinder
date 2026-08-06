@@ -1,6 +1,7 @@
 package db
 
 import (
+	"ICFinder/db/llm"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -23,6 +24,7 @@ type Config struct {
 		DBName   string `json:"dbname"`
 		SSLMode  string `json:"sslmode"`
 	} `json:"database"`
+	LLM llm.Config `json:"llm"`
 }
 
 func LoadConfig(filename string) (*Config, error) {
@@ -50,6 +52,11 @@ func LoadConfig(filename string) (*Config, error) {
 	if v := os.Getenv("DB_NAME"); v != "" {
 		cfg.Database.DBName = v
 	}
+
+	if cfg.LLM.Provider == "" {
+		cfg.LLM = llm.DefaultConfig
+	}
+	llm.Init(cfg.LLM)
 
 	return &cfg, nil
 }
