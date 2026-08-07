@@ -23,16 +23,6 @@ type Config struct {
 	MaxTokens      int     `json:"max_tokens"`
 }
 
-var DefaultConfig = Config{
-	Provider:       "ollama",
-	URL:            "http://localhost:11434",
-	Model:          "qwen:32b",
-	EmbeddingModel: "nomic-embed-text",
-	Temperature:    0,
-	CtxSize:        4096,
-	MaxTokens:      2048,
-}
-
 var LLM Provider
 
 func Init(cfg Config) {

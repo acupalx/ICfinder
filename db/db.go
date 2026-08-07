@@ -53,9 +53,6 @@ func LoadConfig(filename string) (*Config, error) {
 		cfg.Database.DBName = v
 	}
 
-	if cfg.LLM.Provider == "" {
-		cfg.LLM = llm.DefaultConfig
-	}
 	llm.Init(cfg.LLM)
 
 	return &cfg, nil
