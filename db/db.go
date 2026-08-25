@@ -16,7 +16,8 @@ import (
 var DB *sql.DB
 
 type Config struct {
-	Database struct {
+	ServerPort int `json:"server_port"`
+	Database   struct {
 		Host     string `json:"host"`
 		Port     int    `json:"port"`
 		User     string `json:"user"`
@@ -24,7 +25,8 @@ type Config struct {
 		DBName   string `json:"dbname"`
 		SSLMode  string `json:"sslmode"`
 	} `json:"database"`
-	LLM llm.Config `json:"llm"`
+	LLM          llm.Config  `json:"llm"`
+	LLMNormalize *llm.Config `json:"llm_normalize,omitempty"`
 }
 
 func LoadConfig(filename string) (*Config, error) {
@@ -40,6 +42,10 @@ func LoadConfig(filename string) (*Config, error) {
 		return nil, err
 	}
 
+	if cfg.ServerPort == 0 {
+		cfg.ServerPort = 8080
+	}
+
 	if v := os.Getenv("DB_HOST"); v != "" {
 		cfg.Database.Host = v
 	}
@@ -53,7 +59,7 @@ func LoadConfig(filename string) (*Config, error) {
 		cfg.Database.DBName = v
 	}
 
-	llm.Init(cfg.LLM)
+	llm.Init(cfg.LLM, cfg.LLMNormalize)
 
 	return &cfg, nil
 }
@@ -191,7 +197,7 @@ func CreateTables() error {
 		unified_id     INT PRIMARY KEY,
 		manufacturer   VARCHAR(200),
 		part_family    VARCHAR(200),
-		package        VARCHAR(100),
+		package        VARCHAR(200),
 		voltage_min    NUMERIC(8,3),
 		voltage_max    NUMERIC(8,3),
 		current_max    NUMERIC(12,6),
@@ -200,12 +206,12 @@ func CreateTables() error {
 		temp_min       INT,
 		temp_max       INT,
 		frequency      NUMERIC(15,3),
-		capacitance    VARCHAR(50),
-		resistance     VARCHAR(50),
-		tolerance      VARCHAR(50),
-		dielectric     VARCHAR(50),
-		form_factor    VARCHAR(100),
-		series         VARCHAR(100),
+		capacitance    VARCHAR(100),
+		resistance     VARCHAR(100),
+		tolerance      VARCHAR(100),
+		dielectric     VARCHAR(100),
+		form_factor    VARCHAR(200),
+		series         VARCHAR(200),
 		CONSTRAINT fk_ups_unified
 			FOREIGN KEY (unified_id)
 			REFERENCES unified_products(unified_id)

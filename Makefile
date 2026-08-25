@@ -7,9 +7,9 @@ MAIN_PATH=./cmd/server/
 
 run: build db
 	@echo "Starting server (debug mode)..."
-	@echo "Sync pipeline: http://localhost:8080/sync"
-	@echo "Unify review:  http://localhost:8080/unify"
-	@echo "Main page:     http://localhost:8080/"
+	@echo "Sync pipeline: http://localhost:8081/sync"
+	@echo "Unify review:  http://localhost:8081/unify"
+	@echo "Main page:     http://localhost:8081/"
 	@echo
 	DB_PASSWORD=$${DB_PASSWORD:-1234} ./$(BINARY_NAME)
 

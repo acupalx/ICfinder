@@ -158,6 +158,19 @@ func SyncHandler(onDone func()) gin.HandlerFunc {
 			}
 		}
 
+		if stepSet["reset_specs"] {
+			sse.log("── Reset Specs ──")
+			res, err := db.DB.Exec(`DELETE FROM unified_product_specs`)
+			if err != nil {
+				sse.log(fmt.Sprintf("Reset specs error: %v", err))
+				sse.stepError("reset_specs")
+			} else {
+				n, _ := res.RowsAffected()
+				sse.log(fmt.Sprintf("Deleted %d spec entries", n))
+				sse.stepDone("reset_specs")
+			}
+		}
+
 		if stepSet["specs"] {
 			sse.log("── Extract Specs ──")
 			if err := db.BuildSpecsKeyMapping(); err != nil {

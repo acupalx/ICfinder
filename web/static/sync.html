@@ -351,6 +351,20 @@
           </div>
         </div>
 
+        <div class="step-card" style="border-color: #c0392b">
+          <div class="step-header" onclick="toggleStep('reset_specs')">
+            <input
+              type="checkbox"
+              class="step-check"
+              id="check-reset_specs"
+              onclick="event.stopPropagation()"
+              style="accent-color: #c0392b"
+            />
+            <span class="step-label" style="color: #c0392b">Reset Specs</span>
+            <span class="step-badge" id="badge-reset_specs"></span>
+          </div>
+        </div>
+
         <div class="step-card">
           <div class="step-header" onclick="toggleStep('specs')">
             <input
@@ -430,6 +444,8 @@
           cfg.steps.push("unify");
         if (document.getElementById("check-embeddings").checked)
           cfg.steps.push("embeddings");
+        if (document.getElementById("check-reset_specs").checked)
+          cfg.steps.push("reset_specs");
         if (document.getElementById("check-specs").checked)
           cfg.steps.push("specs");
         return cfg;
@@ -443,7 +459,7 @@
       }
 
       function clearBadges() {
-        ["scrape", "normalize", "reset_normalized", "reset_unified", "unify", "embeddings", "specs"].forEach((s) => {
+        ["scrape", "normalize", "reset_normalized", "reset_unified", "unify", "embeddings", "reset_specs", "specs"].forEach((s) => {
           const el = document.getElementById("badge-" + s);
           if (el) {
             el.className = "step-badge";

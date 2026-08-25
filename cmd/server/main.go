@@ -55,8 +55,9 @@ func main() {
 	server.GET("/search", search.Handler)
 	server.GET("/product/*name", product.PageHandler)
 
-	log.Println("Server starting on http://localhost:8080")
-	if err := server.Run(":8080"); err != nil {
+	addr := fmt.Sprintf(":%d", cfg.ServerPort)
+	log.Printf("Server starting on http://localhost%s", addr)
+	if err := server.Run(addr); err != nil {
 		log.Fatalf("Server failed: %v", err)
 	}
 }

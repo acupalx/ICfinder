@@ -292,7 +292,14 @@ func splitSegments(name string) []string {
 
 func matchTranslatedName(name string, existing []ncEntry) *int {
 	nameLower := strings.ToLower(strings.TrimSpace(name))
-	if nameLower == "" || nameLower == "інше" {
+	if nameLower == "" {
+		return nil
+	}
+
+	// Filter out "інше" — skip if leaf or all segments are garbage
+	nameSegs := splitSegments(name)
+	nameLeaf := nameSegs[len(nameSegs)-1]
+	if nameLeaf == "інше" {
 		return nil
 	}
 
@@ -302,9 +309,6 @@ func matchTranslatedName(name string, existing []ncEntry) *int {
 			return &e.id
 		}
 	}
-
-	nameSegs := splitSegments(name)
-	nameLeaf := nameSegs[len(nameSegs)-1]
 
 	// 2. Exact leaf match
 	for _, e := range existing {
@@ -417,7 +421,7 @@ func normalizeWithAI() error {
 
 		log.Printf("── AI batch %d-%d/%d ──", i+1, end, len(unmatched))
 
-		response, err := llm.LLM.Chat(systemPrompt, userMsg.String(), llm.TranslateSchema())
+		response, err := llm.Normalize.Chat(systemPrompt, userMsg.String(), llm.TranslateSchema())
 		if err != nil {
 			log.Printf("AI error: %v", err)
 			continue

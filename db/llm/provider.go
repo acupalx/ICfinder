@@ -24,8 +24,18 @@ type Config struct {
 }
 
 var LLM Provider
+var Normalize Provider
 
-func Init(cfg Config) {
+func newProvider(cfg Config) Provider {
+	switch cfg.Provider {
+	case "openai":
+		return newOpenAI(cfg)
+	default:
+		return newOllama(cfg)
+	}
+}
+
+func applyEnvOverrides(cfg *Config) {
 	if v := os.Getenv("LLM_PROVIDER"); v != "" {
 		cfg.Provider = v
 	}
@@ -41,12 +51,17 @@ func Init(cfg Config) {
 	if v := os.Getenv("LLM_EMBEDDING_MODEL"); v != "" {
 		cfg.EmbeddingModel = v
 	}
+}
 
-	switch cfg.Provider {
-	case "openai":
-		LLM = newOpenAI(cfg)
-	default:
-		LLM = newOllama(cfg)
+func Init(cfg Config, normalizeCfg *Config) {
+	applyEnvOverrides(&cfg)
+	LLM = newProvider(cfg)
+
+	if normalizeCfg != nil && normalizeCfg.Model != "" {
+		applyEnvOverrides(normalizeCfg)
+		Normalize = newProvider(*normalizeCfg)
+	} else {
+		Normalize = LLM
 	}
 }
 
