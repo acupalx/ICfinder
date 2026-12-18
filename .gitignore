@@ -2,3 +2,6 @@ icfinder
 *.exe
 db/specs_key_mapping.json
 .env
+scripts/ai_classify/venv
+scripts/ai_classify/*.jsonl
+scripts/ai_classify/__pycache__

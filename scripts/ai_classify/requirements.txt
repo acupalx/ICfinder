@@ -1,0 +1,2 @@
+laya
+psycopg2-binary

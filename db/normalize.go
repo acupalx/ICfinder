@@ -406,7 +406,7 @@ func normalizeWithAI() error {
 	systemPrompt := buildTranslatePrompt()
 
 	matched := 0
-	const batchSize = 10
+	const batchSize = 40
 	for i := 0; i < len(unmatched); i += batchSize {
 		end := i + batchSize
 		if end > len(unmatched) {
